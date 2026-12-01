@@ -12,12 +12,13 @@ export function StorySection() {
           key={panel.id}
           id={panel.id}
           aria-label={panel.label}
-          className="relative min-h-svh w-full border-b-4 border-ink"
+          className="relative min-h-svh w-full"
         >
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 ${panel.bgClass}`}
+            className={`pointer-events-none absolute inset-0 z-0 border-b-4 border-ink ${panel.bgClass}`}
           />
+          <div className="relative z-20" />
         </div>
       ))}
     </section>
