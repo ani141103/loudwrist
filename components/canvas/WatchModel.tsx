@@ -1,13 +1,26 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { RoundedBox } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
+  CASE_FINISHES,
+  STRAP_COLORS,
+  STRAP_MATERIALS,
   WATCH_DEFAULT_COLORS,
   WATCH_PART_POSES,
   WATCH_PARTS,
+  type StrapMaterialId,
 } from "@/lib/config";
+import {
+  createBrushedMetalBumpTexture,
+  createLeatherBumpTexture,
+  createMatteBeadBumpTexture,
+  createSiliconeBumpTexture,
+  createWovenBumpTexture,
+} from "@/lib/proceduralTextures";
+import { useWatchStore } from "@/store/useWatchStore";
 import { WatchScreen } from "./WatchScreen";
 
 function createRoundedRectPath(
@@ -117,7 +130,6 @@ function getStrapFrameAt(direction: 1 | -1, t: number) {
       number,
       number,
     ],
-    // Includes 2 * bevelSize (0.018 * 2 = 0.036)
     thickness: rawThickness + 0.036,
   };
 }
@@ -161,7 +173,6 @@ function createCurvedStrapGeometry(direction: 1 | -1): THREE.ExtrudeGeometry {
     curveSegments: 16,
   });
 
-  // Center width along extrusion depth, then map shape (X->worldZ, Y->worldY, Z->worldX)
   geometry.translate(0, 0, -0.42);
   geometry.rotateY(-Math.PI / 2);
   geometry.computeVertexNormals();
@@ -172,7 +183,19 @@ const TOP_KEEPER_FRAME = getStrapFrameAt(1, 0.5);
 const BOTTOM_KEEPER_FRAME = getStrapFrameAt(-1, 0.5);
 const BUCKLE_FRAME = getStrapFrameAt(-1, 0.94);
 
-export function WatchModel() {
+interface ProceduralTexturePool {
+  brushed: THREE.CanvasTexture;
+  matte: THREE.CanvasTexture;
+  silicone: THREE.CanvasTexture;
+  woven: THREE.CanvasTexture;
+  leather: THREE.CanvasTexture;
+}
+
+export function WatchModel({
+  prefersReducedMotion = false,
+}: {
+  prefersReducedMotion?: boolean;
+}) {
   const caseGeometry = useMemo(() => createHollowCaseGeometry(), []);
   const backPlateGeometry = useMemo(
     () => createRoundedPlateGeometry(1.38, 1.66, 0.13, 0.024, 0.012, 0.012),
@@ -184,6 +207,26 @@ export function WatchModel() {
   );
   const strapTopGeometry = useMemo(() => createCurvedStrapGeometry(1), []);
   const strapBottomGeometry = useMemo(() => createCurvedStrapGeometry(-1), []);
+
+  const caseMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const lugMat1Ref = useRef<THREE.MeshStandardMaterial | null>(null);
+  const lugMat2Ref = useRef<THREE.MeshStandardMaterial | null>(null);
+  const lugMat3Ref = useRef<THREE.MeshStandardMaterial | null>(null);
+  const lugMat4Ref = useRef<THREE.MeshStandardMaterial | null>(null);
+  const backPlateMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const crownMat1Ref = useRef<THREE.MeshStandardMaterial | null>(null);
+  const crownMat2Ref = useRef<THREE.MeshStandardMaterial | null>(null);
+  const crownAccentMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const sideButtonMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const strapTopMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const strapBottomMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const keeperTopMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const keeperBottomMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+
+  const texturesRef = useRef<ProceduralTexturePool | null>(null);
+  const appliedCaseBumpRef = useRef<"brushed" | "matte" | null>(null);
+  const appliedStrapMatRef = useRef<StrapMaterialId | null>(null);
+  const targetColorRef = useRef(new THREE.Color());
 
   useEffect(() => {
     return () => {
@@ -201,6 +244,202 @@ export function WatchModel() {
     strapBottomGeometry,
   ]);
 
+  useEffect(() => {
+    const pool: ProceduralTexturePool = {
+      brushed: createBrushedMetalBumpTexture(),
+      matte: createMatteBeadBumpTexture(),
+      silicone: createSiliconeBumpTexture(),
+      woven: createWovenBumpTexture(),
+      leather: createLeatherBumpTexture(),
+    };
+    texturesRef.current = pool;
+
+    const caseMat = caseMatRef.current;
+    const backPlateMat = backPlateMatRef.current;
+    const strapTopMat = strapTopMatRef.current;
+    const strapBottomMat = strapBottomMatRef.current;
+
+    if (caseMat) {
+      caseMat.bumpMap = pool.brushed;
+      caseMat.needsUpdate = true;
+    }
+    if (backPlateMat) {
+      backPlateMat.bumpMap = pool.brushed;
+      backPlateMat.needsUpdate = true;
+    }
+    if (strapTopMat) {
+      strapTopMat.bumpMap = pool.silicone;
+      strapTopMat.needsUpdate = true;
+    }
+    if (strapBottomMat) {
+      strapBottomMat.bumpMap = pool.silicone;
+      strapBottomMat.needsUpdate = true;
+    }
+
+    appliedCaseBumpRef.current = "brushed";
+    appliedStrapMatRef.current = "silicone";
+
+    return () => {
+      if (caseMat) caseMat.bumpMap = null;
+      if (backPlateMat) backPlateMat.bumpMap = null;
+      if (strapTopMat) strapTopMat.bumpMap = null;
+      if (strapBottomMat) strapBottomMat.bumpMap = null;
+
+      pool.brushed.dispose();
+      pool.matte.dispose();
+      pool.silicone.dispose();
+      pool.woven.dispose();
+      pool.leather.dispose();
+      texturesRef.current = null;
+    };
+  }, []);
+
+  useFrame((_, delta) => {
+    const pool = texturesRef.current;
+    const { caseFinish, strapColor, strapMaterial } = useWatchStore.getState();
+
+    const finish =
+      CASE_FINISHES.find((f) => f.id === caseFinish) ?? CASE_FINISHES[0];
+    const strapTone =
+      STRAP_COLORS.find((s) => s.id === strapColor) ?? STRAP_COLORS[0];
+    const strapMatCfg =
+      STRAP_MATERIALS.find((m) => m.id === strapMaterial) ?? STRAP_MATERIALS[0];
+
+    const alpha = prefersReducedMotion
+      ? 1
+      : 1 - Math.exp(-10 * Math.min(delta, 0.05));
+    const targetColor = targetColorRef.current;
+
+    if (pool && appliedCaseBumpRef.current !== finish.bumpType) {
+      const nextBump =
+        finish.bumpType === "brushed" ? pool.brushed : pool.matte;
+      if (caseMatRef.current) {
+        caseMatRef.current.bumpMap = nextBump;
+        caseMatRef.current.needsUpdate = true;
+      }
+      if (backPlateMatRef.current) {
+        backPlateMatRef.current.bumpMap = nextBump;
+        backPlateMatRef.current.needsUpdate = true;
+      }
+      appliedCaseBumpRef.current = finish.bumpType;
+    }
+
+    if (pool && appliedStrapMatRef.current !== strapMatCfg.id) {
+      const nextStrapBump = pool[strapMatCfg.id];
+      if (strapTopMatRef.current) {
+        strapTopMatRef.current.bumpMap = nextStrapBump;
+        strapTopMatRef.current.needsUpdate = true;
+      }
+      if (strapBottomMatRef.current) {
+        strapBottomMatRef.current.bumpMap = nextStrapBump;
+        strapBottomMatRef.current.needsUpdate = true;
+      }
+      appliedStrapMatRef.current = strapMatCfg.id;
+    }
+
+    const lerpMaterial = (
+      mat: THREE.MeshStandardMaterial | null,
+      hex: string,
+      metalness: number,
+      roughness: number,
+      bumpScale?: number,
+    ) => {
+      if (!mat) return;
+      targetColor.set(hex);
+      mat.color.lerp(targetColor, alpha);
+      mat.metalness = THREE.MathUtils.lerp(mat.metalness, metalness, alpha);
+      mat.roughness = THREE.MathUtils.lerp(mat.roughness, roughness, alpha);
+      if (bumpScale !== undefined) {
+        mat.bumpScale = THREE.MathUtils.lerp(mat.bumpScale, bumpScale, alpha);
+      }
+    };
+
+    lerpMaterial(
+      caseMatRef.current,
+      finish.swatch,
+      finish.metalness,
+      finish.roughness,
+      finish.bumpScale,
+    );
+    lerpMaterial(
+      backPlateMatRef.current,
+      finish.backPlate,
+      finish.metalness,
+      finish.roughness,
+      finish.bumpScale,
+    );
+    lerpMaterial(
+      lugMat1Ref.current,
+      finish.bezel,
+      finish.metalness * 0.9,
+      finish.roughness + 0.04,
+    );
+    lerpMaterial(
+      lugMat2Ref.current,
+      finish.bezel,
+      finish.metalness * 0.9,
+      finish.roughness + 0.04,
+    );
+    lerpMaterial(
+      lugMat3Ref.current,
+      finish.bezel,
+      finish.metalness * 0.9,
+      finish.roughness + 0.04,
+    );
+    lerpMaterial(
+      lugMat4Ref.current,
+      finish.bezel,
+      finish.metalness * 0.9,
+      finish.roughness + 0.04,
+    );
+    lerpMaterial(
+      crownMat1Ref.current,
+      finish.crown,
+      Math.max(finish.metalness, 0.55),
+      Math.min(finish.roughness, 0.38),
+    );
+    lerpMaterial(
+      crownMat2Ref.current,
+      finish.crown,
+      Math.max(finish.metalness, 0.55),
+      Math.min(finish.roughness, 0.38),
+    );
+    lerpMaterial(crownAccentMatRef.current, finish.crownAccent, 0.2, 0.35);
+    lerpMaterial(
+      sideButtonMatRef.current,
+      finish.sideButton,
+      Math.max(finish.metalness * 0.9, 0.45),
+      finish.roughness,
+    );
+
+    lerpMaterial(
+      strapTopMatRef.current,
+      strapTone.swatch,
+      strapMatCfg.metalness,
+      strapMatCfg.roughness,
+      strapMatCfg.bumpScale,
+    );
+    lerpMaterial(
+      strapBottomMatRef.current,
+      strapTone.swatch,
+      strapMatCfg.metalness,
+      strapMatCfg.roughness,
+      strapMatCfg.bumpScale,
+    );
+    lerpMaterial(
+      keeperTopMatRef.current,
+      strapTone.keeper,
+      strapMatCfg.metalness,
+      strapMatCfg.roughness,
+    );
+    lerpMaterial(
+      keeperBottomMatRef.current,
+      strapTone.keeper,
+      strapMatCfg.metalness,
+      strapMatCfg.roughness,
+    );
+  });
+
   return (
     <group>
       {/* 1. Hollow square case frame + lug horns */}
@@ -210,12 +449,13 @@ export function WatchModel() {
       >
         <mesh geometry={caseGeometry} castShadow receiveShadow>
           <meshStandardMaterial
+            ref={caseMatRef}
             color={WATCH_DEFAULT_COLORS.caseBody}
             metalness={0.52}
             roughness={0.36}
+            bumpScale={0.01}
           />
         </mesh>
-        {/* Top lug horns */}
         <RoundedBox
           args={[0.16, 0.2, 0.26]}
           radius={0.04}
@@ -223,6 +463,7 @@ export function WatchModel() {
           position={[-0.56, 1.02, -0.02]}
         >
           <meshStandardMaterial
+            ref={lugMat1Ref}
             color={WATCH_DEFAULT_COLORS.caseBezel}
             metalness={0.48}
             roughness={0.4}
@@ -235,12 +476,12 @@ export function WatchModel() {
           position={[0.56, 1.02, -0.02]}
         >
           <meshStandardMaterial
+            ref={lugMat2Ref}
             color={WATCH_DEFAULT_COLORS.caseBezel}
             metalness={0.48}
             roughness={0.4}
           />
         </RoundedBox>
-        {/* Bottom lug horns */}
         <RoundedBox
           args={[0.16, 0.2, 0.26]}
           radius={0.04}
@@ -248,6 +489,7 @@ export function WatchModel() {
           position={[-0.56, -1.02, -0.02]}
         >
           <meshStandardMaterial
+            ref={lugMat3Ref}
             color={WATCH_DEFAULT_COLORS.caseBezel}
             metalness={0.48}
             roughness={0.4}
@@ -260,6 +502,7 @@ export function WatchModel() {
           position={[0.56, -1.02, -0.02]}
         >
           <meshStandardMaterial
+            ref={lugMat4Ref}
             color={WATCH_DEFAULT_COLORS.caseBezel}
             metalness={0.48}
             roughness={0.4}
@@ -274,9 +517,11 @@ export function WatchModel() {
       >
         <mesh geometry={backPlateGeometry}>
           <meshStandardMaterial
+            ref={backPlateMatRef}
             color={WATCH_DEFAULT_COLORS.backPlate}
             metalness={0.55}
             roughness={0.34}
+            bumpScale={0.01}
           />
         </mesh>
         <mesh position={[0, 0, -0.028]} rotation={[Math.PI / 2, 0, 0]}>
@@ -417,6 +662,7 @@ export function WatchModel() {
         <mesh rotation={[0, 0, -Math.PI / 2]}>
           <cylinderGeometry args={[0.11, 0.11, 0.14, 24]} />
           <meshStandardMaterial
+            ref={crownMat1Ref}
             color={WATCH_DEFAULT_COLORS.crown}
             metalness={0.62}
             roughness={0.3}
@@ -425,6 +671,7 @@ export function WatchModel() {
         <mesh position={[0.04, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
           <cylinderGeometry args={[0.135, 0.135, 0.1, 24]} />
           <meshStandardMaterial
+            ref={crownMat2Ref}
             color={WATCH_DEFAULT_COLORS.crown}
             metalness={0.62}
             roughness={0.32}
@@ -433,6 +680,7 @@ export function WatchModel() {
         <mesh position={[-0.015, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
           <cylinderGeometry args={[0.125, 0.125, 0.032, 24]} />
           <meshStandardMaterial
+            ref={crownAccentMatRef}
             color={WATCH_DEFAULT_COLORS.crownAccent}
             metalness={0.2}
             roughness={0.35}
@@ -447,6 +695,7 @@ export function WatchModel() {
       >
         <RoundedBox args={[0.1, 0.44, 0.16]} radius={0.04} smoothness={4}>
           <meshStandardMaterial
+            ref={sideButtonMatRef}
             color={WATCH_DEFAULT_COLORS.sideButton}
             metalness={0.58}
             roughness={0.34}
@@ -454,7 +703,7 @@ export function WatchModel() {
         </RoundedBox>
       </group>
 
-      {/* 9. Curved matte charcoal top strap + lug pin + curve-fitted keeper */}
+      {/* 9. Curved top strap + lug pin + curve-fitted keeper */}
       <group
         name={WATCH_PARTS.strapTop}
         position={WATCH_PART_POSES.strapTop.position}
@@ -469,9 +718,11 @@ export function WatchModel() {
         </mesh>
         <mesh geometry={strapTopGeometry}>
           <meshStandardMaterial
+            ref={strapTopMatRef}
             color={WATCH_DEFAULT_COLORS.strap}
             metalness={0.04}
-            roughness={0.88}
+            roughness={0.78}
+            bumpScale={0.008}
           />
         </mesh>
         <RoundedBox
@@ -482,6 +733,7 @@ export function WatchModel() {
           rotation={TOP_KEEPER_FRAME.rotation}
         >
           <meshStandardMaterial
+            ref={keeperTopMatRef}
             color={WATCH_DEFAULT_COLORS.strapKeeper}
             metalness={0.05}
             roughness={0.82}
@@ -489,7 +741,7 @@ export function WatchModel() {
         </RoundedBox>
       </group>
 
-      {/* 10. Curved matte charcoal bottom strap + lug pin + keeper + buckle frame & pin */}
+      {/* 10. Curved bottom strap + lug pin + keeper + buckle frame & pin */}
       <group
         name={WATCH_PARTS.strapBottom}
         position={WATCH_PART_POSES.strapBottom.position}
@@ -504,9 +756,11 @@ export function WatchModel() {
         </mesh>
         <mesh geometry={strapBottomGeometry}>
           <meshStandardMaterial
+            ref={strapBottomMatRef}
             color={WATCH_DEFAULT_COLORS.strap}
             metalness={0.04}
-            roughness={0.88}
+            roughness={0.78}
+            bumpScale={0.008}
           />
         </mesh>
         <RoundedBox
@@ -517,18 +771,17 @@ export function WatchModel() {
           rotation={BOTTOM_KEEPER_FRAME.rotation}
         >
           <meshStandardMaterial
+            ref={keeperBottomMatRef}
             color={WATCH_DEFAULT_COLORS.strapKeeper}
             metalness={0.05}
             roughness={0.82}
           />
         </RoundedBox>
 
-        {/* Open buckle frame + center tang pin aligned to strap curve */}
         <group
           position={BUCKLE_FRAME.position}
           rotation={BUCKLE_FRAME.rotation}
         >
-          {/* Left & right side rails wrapping strap thickness */}
           <RoundedBox
             args={[0.06, 0.28, BUCKLE_FRAME.thickness + 0.07]}
             radius={0.015}
@@ -553,7 +806,6 @@ export function WatchModel() {
               roughness={0.28}
             />
           </RoundedBox>
-          {/* Outer tip bar */}
           <RoundedBox
             args={[1, 0.06, 0.05]}
             radius={0.015}
@@ -566,7 +818,6 @@ export function WatchModel() {
               roughness={0.28}
             />
           </RoundedBox>
-          {/* Outer base bar */}
           <RoundedBox
             args={[1, 0.06, 0.05]}
             radius={0.015}
@@ -579,7 +830,6 @@ export function WatchModel() {
               roughness={0.28}
             />
           </RoundedBox>
-          {/* Inner base bar wrapping underside of strap */}
           <RoundedBox
             args={[1, 0.06, 0.045]}
             radius={0.012}
@@ -592,7 +842,6 @@ export function WatchModel() {
               roughness={0.28}
             />
           </RoundedBox>
-          {/* Center buckle tang pin */}
           <RoundedBox
             args={[0.055, 0.26, 0.032]}
             radius={0.01}
