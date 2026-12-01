@@ -63,6 +63,134 @@ export const CAMERA_POSES = {
   },
 } as const;
 
+export const SECTION_IDS = [
+  "hero",
+  "story-1",
+  "story-2",
+  "story-3",
+  "exploded",
+  "configurator",
+  "footer",
+] as const;
+
+export type SectionId = (typeof SECTION_IDS)[number];
+
+export const CONFIGURATOR_SECTION_INDEX = 5;
+
+export interface WatchPose {
+  position: [number, number, number];
+  rotation: [number, number, number];
+  scale: number;
+  camera: {
+    position: [number, number, number];
+    fov: number;
+  };
+}
+
+export const SECTION_POSES: Record<
+  SectionId,
+  { desktop: WatchPose; mobile: WatchPose }
+> = {
+  hero: {
+    desktop: {
+      position: [1.15, 0.02, 0],
+      rotation: [0.16, -0.45, 0.06],
+      scale: 0.9,
+      camera: { position: [0, 0.05, 6.2], fov: 36 },
+    },
+    mobile: {
+      position: [0, 1.48, 0],
+      rotation: [0.16, -0.45, 0.06],
+      scale: 0.56,
+      camera: { position: [0, 0.05, 8.2], fov: 38 },
+    },
+  },
+  "story-1": {
+    desktop: {
+      position: [-0.95, 0.04, 0],
+      rotation: [0.04, 0.16, 0],
+      scale: 1.08,
+      camera: { position: [0, 0.05, 4.7], fov: 34 },
+    },
+    mobile: {
+      position: [0, 1.12, 0],
+      rotation: [0.04, 0.16, 0],
+      scale: 0.76,
+      camera: { position: [0, 0.05, 6.4], fov: 36 },
+    },
+  },
+  "story-2": {
+    desktop: {
+      position: [1.05, 0.04, 0],
+      rotation: [0.06, -1.32, 0.03],
+      scale: 1.05,
+      camera: { position: [0, 0.05, 5.0], fov: 35 },
+    },
+    mobile: {
+      position: [0, 1.15, 0],
+      rotation: [0.06, -1.32, 0.03],
+      scale: 0.72,
+      camera: { position: [0, 0.05, 7.0], fov: 37 },
+    },
+  },
+  "story-3": {
+    desktop: {
+      position: [-1.0, -0.25, 0],
+      rotation: [0.58, -0.52, 0.14],
+      scale: 1.02,
+      camera: { position: [0, 0.05, 5.2], fov: 35 },
+    },
+    mobile: {
+      position: [0, 0.95, 0],
+      rotation: [0.58, -0.52, 0.14],
+      scale: 0.72,
+      camera: { position: [0, 0.05, 7.2], fov: 37 },
+    },
+  },
+  exploded: {
+    desktop: {
+      position: [0, 0.05, 0],
+      rotation: [0, 0, 0],
+      scale: 0.85,
+      camera: { position: [0, 0.05, 6.2], fov: 36 },
+    },
+    mobile: {
+      position: [0, 1.38, 0],
+      rotation: [0, 0, 0],
+      scale: 0.56,
+      camera: { position: [0, 0.05, 8.2], fov: 38 },
+    },
+  },
+  configurator: {
+    desktop: {
+      position: [-1.1, 0, 0],
+      rotation: [0.16, -0.45, 0.06],
+      scale: 0.9,
+      camera: { position: [0, 0.05, 6.2], fov: 36 },
+    },
+    mobile: {
+      position: [0, 1.5, 0],
+      rotation: [0.16, -0.45, 0.06],
+      scale: 0.6,
+      camera: { position: [0, 0.05, 8.2], fov: 38 },
+    },
+  },
+  footer: {
+    desktop: {
+      position: [-1.88, 0.05, 0],
+      rotation: [0.22, -0.65, 0.1],
+      scale: 0.42,
+      camera: { position: [0, 0.05, 6.2], fov: 36 },
+    },
+    mobile: {
+      position: [0, 1.72, 0],
+      rotation: [0.22, -0.65, 0.1],
+      scale: 0.36,
+      camera: { position: [0, 0.05, 8.2], fov: 38 },
+    },
+  },
+};
+
 export const BASE_WATCH_PRICE = 290;
 
 export const CASE_FINISHES = [
@@ -264,10 +392,13 @@ const WATCH_BOUNDS = {
   height: 3.85,
 };
 
-export function computeConfiguratorStagePose(
+export function computeStagePose(
   stageRect: StageRect | null,
   viewportWidth: number,
   viewportHeight: number,
+  isDesktop: boolean,
+  padding = 0.86,
+  maxScale = 1,
 ): StagePose {
   if (
     !stageRect ||
@@ -276,11 +407,17 @@ export function computeConfiguratorStagePose(
     viewportWidth <= 0 ||
     viewportHeight <= 0
   ) {
-    return { position: [0, 0, 0], scale: 1 };
+    const fallback = isDesktop
+      ? SECTION_POSES.configurator.desktop
+      : SECTION_POSES.configurator.mobile;
+    return {
+      position: [...fallback.position],
+      scale: Math.min(maxScale, fallback.scale),
+    };
   }
 
   const aspect = viewportWidth / viewportHeight;
-  const cameraPose = aspect < 0.85 ? CAMERA_POSES.mobile : CAMERA_POSES.desktop;
+  const cameraPose = isDesktop ? CAMERA_POSES.desktop : CAMERA_POSES.mobile;
   const worldH =
     2 * cameraPose.position[2] * Math.tan((cameraPose.fov * Math.PI) / 360);
   const worldW = worldH * aspect;
@@ -295,16 +432,30 @@ export function computeConfiguratorStagePose(
   const stageWorldW = (stageRect.width / viewportWidth) * worldW;
   const stageWorldH = (stageRect.height / viewportHeight) * worldH;
 
-  const padding = 0.86;
   const rawScale = Math.min(
-    1,
+    maxScale,
     (stageWorldW * padding) / WATCH_BOUNDS.width,
     (stageWorldH * padding) / WATCH_BOUNDS.height,
   );
-  const scale = Math.max(0.4, Math.min(1, rawScale));
+  const scale = Math.max(0.32, Math.min(maxScale, rawScale));
 
   return {
     position: [offsetX, offsetY, 0],
     scale,
   };
+}
+
+export function computeConfiguratorStagePose(
+  stageRect: StageRect | null,
+  viewportWidth: number,
+  viewportHeight: number,
+  isDesktop?: boolean,
+): StagePose {
+  const desktop =
+    isDesktop ??
+    (typeof window !== "undefined"
+      ? window.innerWidth >= 1024
+      : viewportWidth >= 1024);
+
+  return computeStagePose(stageRect, viewportWidth, viewportHeight, desktop);
 }

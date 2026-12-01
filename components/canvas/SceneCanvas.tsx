@@ -11,7 +11,7 @@ export default function SceneCanvas() {
       className="pointer-events-none fixed inset-0 z-10"
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         camera={{
           position: CAMERA_POSES.desktop.position,
           fov: CAMERA_POSES.desktop.fov,

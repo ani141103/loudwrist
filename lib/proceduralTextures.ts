@@ -162,3 +162,32 @@ export function createLeatherBumpTexture(): THREE.CanvasTexture {
   }
   return finalizeBumpTexture(canvas, 3, 6);
 }
+
+export function createSoftBlobShadowTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const center = size / 2;
+    const grad = ctx.createRadialGradient(
+      center,
+      center,
+      size * 0.04,
+      center,
+      center,
+      center,
+    );
+    grad.addColorStop(0, "rgba(10, 10, 10, 0.5)");
+    grad.addColorStop(0.42, "rgba(10, 10, 10, 0.24)");
+    grad.addColorStop(0.75, "rgba(10, 10, 10, 0.06)");
+    grad.addColorStop(1, "rgba(10, 10, 10, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}

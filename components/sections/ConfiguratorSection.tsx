@@ -20,7 +20,6 @@ const TABS = [
 type ConfiguratorTabId = (typeof TABS)[number]["id"];
 
 export function ConfiguratorSection() {
-  const sectionRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
   const lastXRef = useRef<number>(0);
@@ -55,29 +54,6 @@ export function ConfiguratorSection() {
     activeFace.priceDelta;
 
   const buildName = `LW-01 // ${activeCase.label.toUpperCase()}`;
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        useWatchStore.getState().setConfiguratorActive(entry.isIntersecting);
-      },
-      {
-        rootMargin: "-49% 0px -49% 0px",
-        threshold: 0,
-      },
-    );
-
-    observer.observe(section);
-    return () => {
-      observer.disconnect();
-      useWatchStore.getState().setConfiguratorActive(false);
-    };
-  }, []);
 
   useEffect(() => {
     const stageEl = stageRef.current;
@@ -156,7 +132,6 @@ export function ConfiguratorSection() {
 
   return (
     <section
-      ref={sectionRef}
       id="configurator"
       aria-label="Configurator"
       className="relative h-svh w-full overflow-hidden"
@@ -170,6 +145,7 @@ export function ConfiguratorSection() {
         {/* Watch stage drag zone: top 48% on mobile/portrait, left area on desktop */}
         <div
           ref={stageRef}
+          data-configurator-stage
           role="region"
           tabIndex={0}
           aria-label="Watch preview stage. Drag horizontally or use Left and Right arrow keys to rotate."
@@ -181,7 +157,7 @@ export function ConfiguratorSection() {
           style={{ touchAction: "pan-y" }}
           className="relative h-[48%] w-full shrink-0 cursor-grab select-none focus-visible:outline-4 focus-visible:outline-ink focus-visible:-outline-offset-4 active:cursor-grabbing lg:h-full lg:flex-1"
         >
-          <span className="pointer-events-none absolute bottom-2 left-3 border-2 border-ink bg-paper px-2 py-0.5 font-display text-xs font-extrabold tracking-wider uppercase shadow-[2px_2px_0_#0a0a0a] sm:bottom-4 sm:left-5">
+          <span className="pointer-events-none absolute bottom-2 left-3 border-2 border-ink bg-paper px-2 py-0.5 font-display text-xs font-extrabold tracking-wider uppercase shadow-[2px_2px_0_var(--ink)] sm:bottom-4 sm:left-5">
             Drag to rotate
           </span>
         </div>
@@ -202,14 +178,14 @@ export function ConfiguratorSection() {
             <div className="flex items-center justify-between gap-2">
               <span
                 aria-label={`Total price ${totalPrice} dollars`}
-                className="border-[3px] border-ink bg-paper px-2.5 py-1 font-display text-lg leading-none font-black tabular-nums shadow-[3px_3px_0_#0a0a0a] sm:text-xl"
+                className="border-[3px] border-ink bg-paper px-2.5 py-1 font-display text-lg leading-none font-black tabular-nums shadow-[3px_3px_0_var(--ink)] sm:text-xl"
               >
                 ${totalPrice}
               </span>
               <button
                 type="button"
                 onClick={resetView}
-                className="cursor-pointer border-[3px] border-ink bg-hero px-2.5 py-1 font-display text-sm leading-none font-black tracking-wide text-ink uppercase shadow-[3px_3px_0_#0a0a0a] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-4 focus-visible:outline-ink focus-visible:outline-offset-2 sm:px-3 sm:py-1.5 sm:text-base"
+                className="cursor-pointer border-[3px] border-ink bg-hero px-2.5 py-1 font-display text-sm leading-none font-black tracking-wide text-ink uppercase shadow-[3px_3px_0_var(--ink)] transition-transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-4 focus-visible:outline-ink focus-visible:outline-offset-2 sm:px-3 sm:py-1.5 sm:text-base"
               >
                 Reset View
               </button>
@@ -272,7 +248,7 @@ export function ConfiguratorSection() {
                           />
                           <label
                             htmlFor={inputId}
-                            className="flex cursor-pointer items-center gap-2.5 border-[3px] border-ink bg-paper p-2 shadow-[3px_3px_0_#0a0a0a] transition-transform peer-checked:translate-x-[2px] peer-checked:translate-y-[2px] peer-checked:bg-ink peer-checked:text-paper peer-checked:shadow-none peer-focus-visible:outline-4 peer-focus-visible:outline-ink peer-focus-visible:outline-offset-2 sm:p-3"
+                            className="flex cursor-pointer items-center gap-2.5 border-[3px] border-ink bg-paper p-2 shadow-[3px_3px_0_var(--ink)] transition-transform peer-checked:translate-x-[2px] peer-checked:translate-y-[2px] peer-checked:bg-ink peer-checked:text-paper peer-checked:shadow-none peer-focus-visible:outline-4 peer-focus-visible:outline-ink peer-focus-visible:outline-offset-2 sm:p-3"
                           >
                             <span
                               aria-hidden="true"
@@ -322,7 +298,7 @@ export function ConfiguratorSection() {
                           />
                           <label
                             htmlFor={inputId}
-                            className="flex cursor-pointer items-center gap-2.5 border-[3px] border-ink bg-paper p-2 shadow-[3px_3px_0_#0a0a0a] transition-transform peer-checked:translate-x-[2px] peer-checked:translate-y-[2px] peer-checked:bg-ink peer-checked:text-paper peer-checked:shadow-none peer-focus-visible:outline-4 peer-focus-visible:outline-ink peer-focus-visible:outline-offset-2 sm:p-3"
+                            className="flex cursor-pointer items-center gap-2.5 border-[3px] border-ink bg-paper p-2 shadow-[3px_3px_0_var(--ink)] transition-transform peer-checked:translate-x-[2px] peer-checked:translate-y-[2px] peer-checked:bg-ink peer-checked:text-paper peer-checked:shadow-none peer-focus-visible:outline-4 peer-focus-visible:outline-ink peer-focus-visible:outline-offset-2 sm:p-3"
                           >
                             <span
                               aria-hidden="true"
@@ -372,7 +348,7 @@ export function ConfiguratorSection() {
                           />
                           <label
                             htmlFor={inputId}
-                            className="flex cursor-pointer items-center justify-between gap-3 border-[3px] border-ink bg-paper px-3 py-2.5 shadow-[3px_3px_0_#0a0a0a] transition-transform peer-checked:translate-x-[2px] peer-checked:translate-y-[2px] peer-checked:bg-ink peer-checked:text-paper peer-checked:shadow-none peer-focus-visible:outline-4 peer-focus-visible:outline-ink peer-focus-visible:outline-offset-2 sm:px-4 sm:py-3.5"
+                            className="flex cursor-pointer items-center justify-between gap-3 border-[3px] border-ink bg-paper px-3 py-2.5 shadow-[3px_3px_0_var(--ink)] transition-transform peer-checked:translate-x-[2px] peer-checked:translate-y-[2px] peer-checked:bg-ink peer-checked:text-paper peer-checked:shadow-none peer-focus-visible:outline-4 peer-focus-visible:outline-ink peer-focus-visible:outline-offset-2 sm:px-4 sm:py-3.5"
                           >
                             <span className="font-display text-base font-black tracking-wide uppercase sm:text-xl">
                               {option.label}
@@ -415,7 +391,7 @@ export function ConfiguratorSection() {
                           />
                           <label
                             htmlFor={inputId}
-                            className="flex cursor-pointer items-center justify-between gap-3 border-[3px] border-ink bg-paper px-3 py-2.5 shadow-[3px_3px_0_#0a0a0a] transition-transform peer-checked:translate-x-[2px] peer-checked:translate-y-[2px] peer-checked:bg-ink peer-checked:text-paper peer-checked:shadow-none peer-focus-visible:outline-4 peer-focus-visible:outline-ink peer-focus-visible:outline-offset-2 sm:px-4 sm:py-3.5"
+                            className="flex cursor-pointer items-center justify-between gap-3 border-[3px] border-ink bg-paper px-3 py-2.5 shadow-[3px_3px_0_var(--ink)] transition-transform peer-checked:translate-x-[2px] peer-checked:translate-y-[2px] peer-checked:bg-ink peer-checked:text-paper peer-checked:shadow-none peer-focus-visible:outline-4 peer-focus-visible:outline-ink peer-focus-visible:outline-offset-2 sm:px-4 sm:py-3.5"
                           >
                             <span className="flex items-center gap-3">
                               <span

@@ -1,3 +1,4 @@
+import { ScrollStoryController } from "@/components/canvas/ScrollStoryController";
 import { WatchCanvas } from "@/components/canvas/WatchCanvas";
 import { ConfiguratorSection } from "@/components/sections/ConfiguratorSection";
 import { ExplodedSection } from "@/components/sections/ExplodedSection";
@@ -9,6 +10,7 @@ export default function Home() {
   return (
     <>
       <WatchCanvas />
+      <ScrollStoryController />
       <main className="w-full min-w-0">
         <HeroSection />
         <StorySection />

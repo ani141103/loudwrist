@@ -191,6 +191,25 @@ interface ProceduralTexturePool {
   leather: THREE.CanvasTexture;
 }
 
+function lerpMaterial(
+  mat: THREE.MeshStandardMaterial | null,
+  targetColor: THREE.Color,
+  hex: string,
+  metalness: number,
+  roughness: number,
+  alpha: number,
+  bumpScale?: number,
+) {
+  if (!mat) return;
+  targetColor.set(hex);
+  mat.color.lerp(targetColor, alpha);
+  mat.metalness = THREE.MathUtils.lerp(mat.metalness, metalness, alpha);
+  mat.roughness = THREE.MathUtils.lerp(mat.roughness, roughness, alpha);
+  if (bumpScale !== undefined) {
+    mat.bumpScale = THREE.MathUtils.lerp(mat.bumpScale, bumpScale, alpha);
+  }
+}
+
 export function WatchModel({
   prefersReducedMotion = false,
 }: {
@@ -337,106 +356,122 @@ export function WatchModel({
       appliedStrapMatRef.current = strapMatCfg.id;
     }
 
-    const lerpMaterial = (
-      mat: THREE.MeshStandardMaterial | null,
-      hex: string,
-      metalness: number,
-      roughness: number,
-      bumpScale?: number,
-    ) => {
-      if (!mat) return;
-      targetColor.set(hex);
-      mat.color.lerp(targetColor, alpha);
-      mat.metalness = THREE.MathUtils.lerp(mat.metalness, metalness, alpha);
-      mat.roughness = THREE.MathUtils.lerp(mat.roughness, roughness, alpha);
-      if (bumpScale !== undefined) {
-        mat.bumpScale = THREE.MathUtils.lerp(mat.bumpScale, bumpScale, alpha);
-      }
-    };
-
     lerpMaterial(
       caseMatRef.current,
+      targetColor,
       finish.swatch,
       finish.metalness,
       finish.roughness,
+      alpha,
       finish.bumpScale,
     );
     lerpMaterial(
       backPlateMatRef.current,
+      targetColor,
       finish.backPlate,
       finish.metalness,
       finish.roughness,
+      alpha,
       finish.bumpScale,
     );
     lerpMaterial(
       lugMat1Ref.current,
+      targetColor,
       finish.bezel,
       finish.metalness * 0.9,
       finish.roughness + 0.04,
+      alpha,
     );
     lerpMaterial(
       lugMat2Ref.current,
+      targetColor,
       finish.bezel,
       finish.metalness * 0.9,
       finish.roughness + 0.04,
+      alpha,
     );
     lerpMaterial(
       lugMat3Ref.current,
+      targetColor,
       finish.bezel,
       finish.metalness * 0.9,
       finish.roughness + 0.04,
+      alpha,
     );
     lerpMaterial(
       lugMat4Ref.current,
+      targetColor,
       finish.bezel,
       finish.metalness * 0.9,
       finish.roughness + 0.04,
+      alpha,
     );
     lerpMaterial(
       crownMat1Ref.current,
+      targetColor,
       finish.crown,
       Math.max(finish.metalness, 0.55),
       Math.min(finish.roughness, 0.38),
+      alpha,
     );
     lerpMaterial(
       crownMat2Ref.current,
+      targetColor,
       finish.crown,
       Math.max(finish.metalness, 0.55),
       Math.min(finish.roughness, 0.38),
+      alpha,
     );
-    lerpMaterial(crownAccentMatRef.current, finish.crownAccent, 0.2, 0.35);
+    lerpMaterial(
+      crownAccentMatRef.current,
+      targetColor,
+      finish.crownAccent,
+      0.2,
+      0.35,
+      alpha,
+    );
     lerpMaterial(
       sideButtonMatRef.current,
+      targetColor,
       finish.sideButton,
       Math.max(finish.metalness * 0.9, 0.45),
       finish.roughness,
+      alpha,
     );
 
     lerpMaterial(
       strapTopMatRef.current,
+      targetColor,
       strapTone.swatch,
       strapMatCfg.metalness,
       strapMatCfg.roughness,
+      alpha,
       strapMatCfg.bumpScale,
     );
     lerpMaterial(
       strapBottomMatRef.current,
+      targetColor,
       strapTone.swatch,
       strapMatCfg.metalness,
       strapMatCfg.roughness,
+      alpha,
       strapMatCfg.bumpScale,
     );
     lerpMaterial(
       keeperTopMatRef.current,
+      targetColor,
       strapTone.keeper,
       strapMatCfg.metalness,
       strapMatCfg.roughness,
+      alpha,
     );
     lerpMaterial(
       keeperBottomMatRef.current,
+      targetColor,
       strapTone.keeper,
       strapMatCfg.metalness,
       strapMatCfg.roughness,
+      alpha,
     );
   });
 
