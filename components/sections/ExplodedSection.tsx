@@ -1,37 +1,130 @@
+import {
+  EXPLODED_LABELS,
+  EXPLODED_SECTION_HEIGHT_SVH,
+  type ExplodedLabelId,
+} from "@/lib/config";
+
+const LABEL_POSITION_CLASSES: Record<ExplodedLabelId, string> = {
+  glass: "left-4 top-[92px] lg:left-[8%] lg:top-[124px]",
+  strapTop: "hidden lg:block lg:left-[45%] lg:top-[116px]",
+  crown: "hidden lg:block lg:right-[14%] lg:top-[19%]",
+  chip: "right-4 top-[92px] lg:left-auto lg:right-[20%] lg:top-auto lg:bottom-[15%]",
+  screen: "left-3 bottom-[78px] lg:left-[18%] lg:bottom-[15%]",
+  caseBody: "hidden lg:block lg:left-[38%] lg:bottom-[10%]",
+  battery:
+    "left-1/2 -translate-x-1/2 bottom-[78px] lg:left-[56%] lg:-translate-x-0 lg:bottom-[12%]",
+  backPlate: "right-3 bottom-[78px] lg:right-[7%] lg:bottom-[23%]",
+};
+
 export function ExplodedSection() {
   return (
     <section
       id="exploded"
-      aria-label="Exploded"
-      className="relative h-svh w-full overflow-hidden"
+      aria-label="Exploded watch view"
+      aria-describedby="exploded-desc"
+      style={{ height: `${EXPLODED_SECTION_HEIGHT_SVH}svh` }}
+      className="relative w-full"
     >
+      <p id="exploded-desc" className="sr-only">
+        Interactive exploded view separating the LW-01 smartwatch into glass,
+        screen, case, battery, chip, back plate, crown, and straps as you
+        scroll.
+      </p>
+
+      {/* Full-section yellow background behind the fixed 3D Canvas */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 border-b-4 border-ink bg-exploded"
       />
-      <div className="relative z-20 flex h-full w-full flex-col justify-end px-4 pt-6 pb-6 sm:px-8 lg:justify-center lg:px-12">
-        <div
-          data-story-copy
-          className="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
-        >
-          <div className="w-full border-4 border-ink bg-paper p-4 shadow-[5px_5px_0_var(--ink)] lg:w-[29%]">
-            <span className="inline-block border-2 border-ink bg-hero px-2.5 py-0.5 font-display text-xs font-black tracking-widest text-ink uppercase sm:text-sm">
-              04 / THE BUILD
-            </span>
-            <h2 className="mt-2 font-display text-4xl leading-[0.9] font-black tracking-tight text-ink uppercase sm:text-5xl xl:text-6xl">
-              STACKED CLEAN.
-            </h2>
+
+      {/* Sticky bright backdrop card behind the 3D watch for strong contrast */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none sticky top-0 z-0 h-svh w-full overflow-hidden"
+      >
+        <div className="absolute inset-x-3 top-[78px] bottom-[68px] border-4 border-ink bg-paper shadow-[6px_6px_0_var(--ink)] lg:inset-x-8 lg:top-[108px] lg:bottom-8" />
+      </div>
+
+      {/* Sticky foreground copy & leader-line label overlay in front of the Canvas */}
+      <div className="pointer-events-none sticky top-0 z-20 -mt-[100svh] h-svh w-full overflow-hidden">
+        <div data-story-copy className="relative h-full w-full">
+          {/* Top header */}
+          <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-3 lg:inset-x-8 lg:top-5">
+            <div className="border-4 border-ink bg-paper px-3 py-2 shadow-[4px_4px_0_var(--ink)] lg:px-4 lg:py-2.5">
+              <span className="inline-block border-2 border-ink bg-hero px-2 py-0.5 font-display text-[11px] font-black tracking-widest text-ink uppercase sm:text-xs">
+                04 / THE BUILD
+              </span>
+              <h2 className="mt-1 font-display text-3xl leading-[0.88] font-black tracking-tight text-ink uppercase sm:text-5xl">
+                STACKED CLEAN.
+              </h2>
+            </div>
+
+            <div className="hidden max-w-sm border-4 border-ink bg-ink px-4 py-2.5 text-paper shadow-[4px_4px_0_var(--paper)] lg:block">
+              <p className="font-display text-xl leading-tight font-black tracking-wide uppercase">
+                Ten separate parts.
+              </p>
+              <p className="mt-1 text-xs leading-snug font-bold text-paper">
+                Crystal, display, hollow case, cell, board, crown, straps and
+                backplate locked into one block.
+              </p>
+            </div>
           </div>
 
-          <div className="w-full border-4 border-ink bg-ink p-4 text-paper shadow-[5px_5px_0_var(--paper)] lg:w-[29%]">
-            <p className="font-display text-xl leading-tight font-black tracking-wide uppercase sm:text-2xl">
-              Ten separate parts.
-            </p>
-            <p className="mt-1.5 text-sm leading-snug font-bold text-paper sm:text-base">
-              Crystal, display, hollow case, board, cell, crown, straps and
-              backplate locked into one block.
+          {/* Mobile compact bottom summary */}
+          <div className="absolute inset-x-3 bottom-3 border-4 border-ink bg-ink px-3 py-2 text-paper shadow-[4px_4px_0_var(--paper)] lg:hidden">
+            <p className="font-display text-base leading-tight font-black tracking-wide uppercase">
+              Ten separate parts — crystal to backplate.
             </p>
           </div>
+        </div>
+
+        {/* Exploded part labels + SVG leader lines (shown only when separated) */}
+        <div
+          data-exploded-labels
+          aria-hidden="true"
+          style={{ opacity: 0 }}
+          className="pointer-events-none absolute inset-0"
+        >
+          <svg
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full overflow-visible"
+          >
+            {EXPLODED_LABELS.map((item) => (
+              <g
+                key={item.id}
+                className={item.mobile ? undefined : "hidden lg:inline"}
+              >
+                <line
+                  data-exploded-line={item.id}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="0"
+                  stroke="var(--ink)"
+                  strokeWidth="2"
+                />
+                <circle
+                  data-exploded-dot={item.id}
+                  cx="0"
+                  cy="0"
+                  r="4"
+                  fill="var(--bg-hero)"
+                  stroke="var(--ink)"
+                  strokeWidth="2"
+                />
+              </g>
+            ))}
+          </svg>
+
+          {EXPLODED_LABELS.map((item) => (
+            <span
+              key={item.id}
+              data-exploded-pill={item.id}
+              className={`absolute border-[3px] border-ink bg-paper px-2 py-0.5 font-display text-xs leading-none font-black tracking-wide text-ink uppercase shadow-[2px_2px_0_var(--ink)] sm:px-2.5 sm:py-1 sm:text-sm ${LABEL_POSITION_CLASSES[item.id]}`}
+            >
+              {item.label}
+            </span>
+          ))}
         </div>
       </div>
     </section>

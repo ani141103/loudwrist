@@ -1,18 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import {
-  Environment,
-  Float,
-  Lightformer,
-} from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
   CONFIGURATOR_SECTION_INDEX,
+  EXPLODED_LABELS,
+  EXPLODED_PART_OFFSETS,
+  EXPLODED_ROTATION,
+  EXPLODED_SECTION_INDEX,
   SECTION_IDS,
   SECTION_POSES,
+  WATCH_PART_POSES,
+  WATCH_PARTS,
+  type ExplodedLabelId,
   type StagePose,
+  type WatchPartName,
   type WatchPose,
 } from "@/lib/config";
 import { createSoftBlobShadowTexture } from "@/lib/proceduralTextures";
@@ -39,11 +43,17 @@ const HOLD_RATIO = 0.12;
 const FOOTER_SECTION_INDEX = SECTION_IDS.length - 1;
 const SECTION_SHADOW_ALPHA = [1, 1, 1, 1, 0, 1, 0] as const;
 const SHADOW_MAX_OPACITY = 0.85;
+const WATCH_PART_NAMES = Object.values(WATCH_PARTS) as WatchPartName[];
 
 function holdEase(t: number): number {
   if (t <= HOLD_RATIO) return 0;
   if (t >= 1 - HOLD_RATIO) return 1;
   const u = (t - HOLD_RATIO) / (1 - 2 * HOLD_RATIO);
+  return u * u * (3 - 2 * u);
+}
+
+function smoothstep01(edge0: number, edge1: number, x: number): number {
+  const u = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return u * u * (3 - 2 * u);
 }
 
@@ -107,6 +117,40 @@ function getPoseScale(
   return base.scale;
 }
 
+function setAnchorLocalPoint(
+  out: THREE.Vector3,
+  id: ExplodedLabelId,
+  isDesktop: boolean,
+) {
+  switch (id) {
+    case "screen":
+      out.set(0, -0.3, 0);
+      break;
+    case "caseBody":
+      out.set(0, -0.82, 0);
+      break;
+    case "battery":
+      out.set(0, -0.3, 0);
+      break;
+    case "chip":
+      out.set(0, isDesktop ? -0.24 : 0.28, 0);
+      break;
+    case "backPlate":
+      out.set(0, -0.24, 0);
+      break;
+    case "crown":
+      out.set(0.04, 0, 0);
+      break;
+    case "strapTop":
+      out.set(0, 0.52, -0.34);
+      break;
+    case "glass":
+    default:
+      out.set(0, 0, 0);
+      break;
+  }
+}
+
 export function WatchScene() {
   const prefersReducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
@@ -114,14 +158,45 @@ export function WatchScene() {
     getReducedMotionServerSnapshot,
   );
   const stageGroupRef = useRef<THREE.Group | null>(null);
+  const floatGroupRef = useRef<THREE.Group | null>(null);
   const poseGroupRef = useRef<THREE.Group | null>(null);
   const shadowMeshRef = useRef<THREE.Mesh | null>(null);
   const shadowMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const partObjectsRef = useRef<
+    Partial<Record<WatchPartName, THREE.Object3D | null>>
+  >({});
+
   const smoothedProgressRef = useRef(0);
+  const smoothedExplodedRef = useRef(0);
   const smoothedDragYawRef = useRef(0);
+  const floatClockRef = useRef(0);
   const initializedRef = useRef(false);
+  const lastExplodedAppliedRef = useRef(-1);
+  const lastLabelOpacityRef = useRef(-1);
+  const lastLabelVisibleRef = useRef<boolean | null>(null);
+
+  const mathScratchRef = useRef({
+    eulerA: new THREE.Euler(),
+    eulerB: new THREE.Euler(),
+    explodedEuler: new THREE.Euler(),
+    quatA: new THREE.Quaternion(),
+    quatB: new THREE.Quaternion(),
+    explodedQuat: new THREE.Quaternion(),
+    targetQuat: new THREE.Quaternion(),
+    dragQuat: new THREE.Quaternion(),
+    projVec: new THREE.Vector3(),
+  });
 
   useEffect(() => {
+    const stageGroup = stageGroupRef.current;
+    if (stageGroup) {
+      const map: Partial<Record<WatchPartName, THREE.Object3D | null>> = {};
+      for (const partName of WATCH_PART_NAMES) {
+        map[partName] = stageGroup.getObjectByName(partName) ?? null;
+      }
+      partObjectsRef.current = map;
+    }
+
     const shadowTexture = createSoftBlobShadowTexture();
     const shadowMat = shadowMatRef.current;
     if (shadowMat) {
@@ -137,29 +212,32 @@ export function WatchScene() {
     };
   }, []);
 
-  const mathScratchRef = useRef({
-    eulerA: new THREE.Euler(),
-    eulerB: new THREE.Euler(),
-    quatA: new THREE.Quaternion(),
-    quatB: new THREE.Quaternion(),
-    targetQuat: new THREE.Quaternion(),
-    dragQuat: new THREE.Quaternion(),
-  });
-
   useFrame((state, delta) => {
     const stageGroup = stageGroupRef.current;
+    const floatGroup = floatGroupRef.current;
     const poseGroup = poseGroupRef.current;
     const camera = state.camera;
-    if (!stageGroup || !poseGroup) return;
+    if (!stageGroup || !floatGroup || !poseGroup) return;
 
-    const { eulerA, eulerB, quatA, quatB, targetQuat, dragQuat } =
-      mathScratchRef.current;
+    const {
+      eulerA,
+      eulerB,
+      explodedEuler,
+      quatA,
+      quatB,
+      explodedQuat,
+      targetQuat,
+      dragQuat,
+      projVec,
+    } = mathScratchRef.current;
     const {
       targetProgress,
+      targetExploded,
       activeIndex,
       isDesktop,
       configuratorPose,
       footerPose,
+      explodedOverlay,
     } = scrollStoryRef.current;
     const breakpointKey = isDesktop ? "desktop" : "mobile";
     const dragYaw = useWatchStore.getState().dragYaw;
@@ -169,9 +247,15 @@ export function WatchScene() {
       Math.abs(targetProgress - CONFIGURATOR_SECTION_INDEX) < 0.35;
     const targetDragYaw = inConfigurator ? dragYaw : 0;
 
+    let currentExploded = 0;
+    let labelOpacity = 0;
+
     if (prefersReducedMotion) {
       smoothedProgressRef.current = activeIndex;
+      currentExploded = activeIndex === EXPLODED_SECTION_INDEX ? 1 : 0;
+      smoothedExplodedRef.current = currentExploded;
       smoothedDragYawRef.current = targetDragYaw;
+      labelOpacity = currentExploded;
 
       const base = SECTION_POSES[SECTION_IDS[activeIndex]][breakpointKey];
       stageGroup.position.set(
@@ -183,8 +267,17 @@ export function WatchScene() {
         getPoseScale(activeIndex, base, configuratorPose, footerPose),
       );
 
+      floatGroup.position.set(0, 0, 0);
+      floatGroup.rotation.set(0, 0, 0);
+
       eulerA.set(base.rotation[0], base.rotation[1], base.rotation[2]);
       targetQuat.setFromEuler(eulerA);
+      if (currentExploded > 0.0001) {
+        const expRot = EXPLODED_ROTATION[breakpointKey];
+        explodedEuler.set(expRot[0], expRot[1], expRot[2]);
+        explodedQuat.setFromEuler(explodedEuler);
+        targetQuat.slerp(explodedQuat, currentExploded);
+      }
       if (targetDragYaw !== 0) {
         dragQuat.setFromAxisAngle(UP_AXIS, targetDragYaw);
         targetQuat.premultiply(dragQuat);
@@ -209,96 +302,216 @@ export function WatchScene() {
         shadowMeshRef.current.visible = shadowAlpha > 0.01;
         shadowMatRef.current.opacity = shadowAlpha * SHADOW_MAX_OPACITY;
       }
-      return;
-    }
-
-    const dt = Math.min(delta, 0.05);
-    if (!initializedRef.current) {
-      smoothedProgressRef.current = targetProgress;
-      smoothedDragYawRef.current = targetDragYaw;
-      initializedRef.current = true;
     } else {
-      smoothedProgressRef.current = THREE.MathUtils.damp(
-        smoothedProgressRef.current,
-        targetProgress,
-        12,
-        dt,
+      const dt = Math.min(delta, 0.05);
+      if (!initializedRef.current) {
+        smoothedProgressRef.current = targetProgress;
+        smoothedExplodedRef.current = targetExploded;
+        smoothedDragYawRef.current = targetDragYaw;
+        initializedRef.current = true;
+      } else {
+        smoothedProgressRef.current = THREE.MathUtils.damp(
+          smoothedProgressRef.current,
+          targetProgress,
+          12,
+          dt,
+        );
+        smoothedExplodedRef.current = THREE.MathUtils.damp(
+          smoothedExplodedRef.current,
+          targetExploded,
+          12,
+          dt,
+        );
+        smoothedDragYawRef.current = THREE.MathUtils.damp(
+          smoothedDragYawRef.current,
+          targetDragYaw,
+          12,
+          dt,
+        );
+      }
+
+      currentExploded = Math.max(
+        0,
+        Math.min(1, smoothedExplodedRef.current),
       );
-      smoothedDragYawRef.current = THREE.MathUtils.damp(
-        smoothedDragYawRef.current,
-        targetDragYaw,
-        12,
-        dt,
+      labelOpacity = smoothstep01(0.68, 0.94, currentExploded);
+
+      const maxIdx = SECTION_IDS.length - 1;
+      const smoothed = Math.max(
+        0,
+        Math.min(smoothedProgressRef.current, maxIdx),
       );
+      const idxA = Math.min(Math.floor(smoothed), maxIdx);
+      const idxB = Math.min(idxA + 1, maxIdx);
+      const t = idxA === idxB ? 0 : holdEase(smoothed - idxA);
+
+      const poseA = SECTION_POSES[SECTION_IDS[idxA]][breakpointKey];
+      const poseB = SECTION_POSES[SECTION_IDS[idxB]][breakpointKey];
+
+      stageGroup.position.set(
+        THREE.MathUtils.lerp(
+          getPosePositionX(idxA, poseA, configuratorPose, footerPose),
+          getPosePositionX(idxB, poseB, configuratorPose, footerPose),
+          t,
+        ),
+        THREE.MathUtils.lerp(
+          getPosePositionY(idxA, poseA, configuratorPose, footerPose),
+          getPosePositionY(idxB, poseB, configuratorPose, footerPose),
+          t,
+        ),
+        THREE.MathUtils.lerp(
+          getPosePositionZ(idxA, poseA, configuratorPose, footerPose),
+          getPosePositionZ(idxB, poseB, configuratorPose, footerPose),
+          t,
+        ),
+      );
+      stageGroup.scale.setScalar(
+        THREE.MathUtils.lerp(
+          getPoseScale(idxA, poseA, configuratorPose, footerPose),
+          getPoseScale(idxB, poseB, configuratorPose, footerPose),
+          t,
+        ),
+      );
+
+      // Gentle float disabled smoothly while exploded
+      floatClockRef.current += dt;
+      const floatWeight = 1 - currentExploded;
+      const ft = floatClockRef.current * 1.5;
+      floatGroup.rotation.set(
+        (Math.cos(ft / 4) / 8) * 0.22 * floatWeight,
+        (Math.sin(ft / 4) / 8) * 0.22 * floatWeight,
+        (Math.sin(ft / 4) / 20) * 0.22 * floatWeight,
+      );
+      floatGroup.position.y = Math.sin(ft / 4) * 0.06 * floatWeight;
+
+      eulerA.set(poseA.rotation[0], poseA.rotation[1], poseA.rotation[2]);
+      eulerB.set(poseB.rotation[0], poseB.rotation[1], poseB.rotation[2]);
+      quatA.setFromEuler(eulerA);
+      quatB.setFromEuler(eulerB);
+      targetQuat.copy(quatA).slerp(quatB, t);
+
+      if (currentExploded > 0.0001) {
+        const expRot = EXPLODED_ROTATION[breakpointKey];
+        explodedEuler.set(expRot[0], expRot[1], expRot[2]);
+        explodedQuat.setFromEuler(explodedEuler);
+        targetQuat.slerp(explodedQuat, currentExploded);
+      }
+
+      if (Math.abs(smoothedDragYawRef.current) > 0.0001) {
+        dragQuat.setFromAxisAngle(UP_AXIS, smoothedDragYawRef.current);
+        targetQuat.premultiply(dragQuat);
+      }
+      poseGroup.quaternion.copy(targetQuat);
+
+      camera.position.set(
+        THREE.MathUtils.lerp(
+          poseA.camera.position[0],
+          poseB.camera.position[0],
+          t,
+        ),
+        THREE.MathUtils.lerp(
+          poseA.camera.position[1],
+          poseB.camera.position[1],
+          t,
+        ),
+        THREE.MathUtils.lerp(
+          poseA.camera.position[2],
+          poseB.camera.position[2],
+          t,
+        ),
+      );
+      const nextFov = THREE.MathUtils.lerp(
+        poseA.camera.fov,
+        poseB.camera.fov,
+        t,
+      );
+      if (
+        camera instanceof THREE.PerspectiveCamera &&
+        Math.abs(camera.fov - nextFov) > 0.002
+      ) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
+
+      const shadowAlpha = THREE.MathUtils.lerp(
+        SECTION_SHADOW_ALPHA[idxA] ?? 1,
+        SECTION_SHADOW_ALPHA[idxB] ?? 1,
+        t,
+      );
+      if (shadowMeshRef.current && shadowMatRef.current) {
+        shadowMeshRef.current.visible = shadowAlpha > 0.01;
+        shadowMatRef.current.opacity = shadowAlpha * SHADOW_MAX_OPACITY;
+      }
     }
 
-    const maxIdx = SECTION_IDS.length - 1;
-    const smoothed = Math.max(0, Math.min(smoothedProgressRef.current, maxIdx));
-    const idxA = Math.min(Math.floor(smoothed), maxIdx);
-    const idxB = Math.min(idxA + 1, maxIdx);
-    const t = idxA === idxB ? 0 : holdEase(smoothed - idxA);
-
-    const poseA = SECTION_POSES[SECTION_IDS[idxA]][breakpointKey];
-    const poseB = SECTION_POSES[SECTION_IDS[idxB]][breakpointKey];
-
-    const posX = THREE.MathUtils.lerp(
-      getPosePositionX(idxA, poseA, configuratorPose, footerPose),
-      getPosePositionX(idxB, poseB, configuratorPose, footerPose),
-      t,
-    );
-    const posY = THREE.MathUtils.lerp(
-      getPosePositionY(idxA, poseA, configuratorPose, footerPose),
-      getPosePositionY(idxB, poseB, configuratorPose, footerPose),
-      t,
-    );
-    const posZ = THREE.MathUtils.lerp(
-      getPosePositionZ(idxA, poseA, configuratorPose, footerPose),
-      getPosePositionZ(idxB, poseB, configuratorPose, footerPose),
-      t,
-    );
-    const scale = THREE.MathUtils.lerp(
-      getPoseScale(idxA, poseA, configuratorPose, footerPose),
-      getPoseScale(idxB, poseB, configuratorPose, footerPose),
-      t,
-    );
-
-    stageGroup.position.set(posX, posY, posZ);
-    stageGroup.scale.setScalar(scale);
-
-    eulerA.set(poseA.rotation[0], poseA.rotation[1], poseA.rotation[2]);
-    eulerB.set(poseB.rotation[0], poseB.rotation[1], poseB.rotation[2]);
-    quatA.setFromEuler(eulerA);
-    quatB.setFromEuler(eulerB);
-    targetQuat.copy(quatA).slerp(quatB, t);
-
-    if (Math.abs(smoothedDragYawRef.current) > 0.0001) {
-      dragQuat.setFromAxisAngle(UP_AXIS, smoothedDragYawRef.current);
-      targetQuat.premultiply(dragQuat);
-    }
-    poseGroup.quaternion.copy(targetQuat);
-
-    camera.position.set(
-      THREE.MathUtils.lerp(poseA.camera.position[0], poseB.camera.position[0], t),
-      THREE.MathUtils.lerp(poseA.camera.position[1], poseB.camera.position[1], t),
-      THREE.MathUtils.lerp(poseA.camera.position[2], poseB.camera.position[2], t),
-    );
-    const nextFov = THREE.MathUtils.lerp(poseA.camera.fov, poseB.camera.fov, t);
+    // Apply per-part exploded offsets only when needed
+    const quantizedExploded = currentExploded < 0.0005 ? 0 : currentExploded;
     if (
-      camera instanceof THREE.PerspectiveCamera &&
-      Math.abs(camera.fov - nextFov) > 0.002
+      quantizedExploded > 0 ||
+      lastExplodedAppliedRef.current !== quantizedExploded
     ) {
-      camera.fov = nextFov;
-      camera.updateProjectionMatrix();
+      const offsets = EXPLODED_PART_OFFSETS[breakpointKey];
+      const partMap = partObjectsRef.current;
+      for (const partName of WATCH_PART_NAMES) {
+        const obj = partMap[partName];
+        if (!obj) continue;
+        const basePos = WATCH_PART_POSES[partName].position;
+        const off = offsets[partName];
+        obj.position.set(
+          basePos[0] + off[0] * quantizedExploded,
+          basePos[1] + off[1] * quantizedExploded,
+          basePos[2] + off[2] * quantizedExploded,
+        );
+      }
+      lastExplodedAppliedRef.current = quantizedExploded;
     }
 
-    const shadowAlpha = THREE.MathUtils.lerp(
-      SECTION_SHADOW_ALPHA[idxA] ?? 1,
-      SECTION_SHADOW_ALPHA[idxB] ?? 1,
-      t,
-    );
-    if (shadowMeshRef.current && shadowMatRef.current) {
-      shadowMeshRef.current.visible = shadowAlpha > 0.01;
-      shadowMatRef.current.opacity = shadowAlpha * SHADOW_MAX_OPACITY;
+    // Update exploded label overlay opacity, aria-hidden, and projected SVG leader lines
+    const overlayEl = explodedOverlay.overlayEl;
+    if (overlayEl) {
+      if (Math.abs(lastLabelOpacityRef.current - labelOpacity) > 0.004) {
+        overlayEl.style.opacity = labelOpacity.toFixed(3);
+        lastLabelOpacityRef.current = labelOpacity;
+      }
+
+      const labelVisible = labelOpacity > 0.05;
+      if (lastLabelVisibleRef.current !== labelVisible) {
+        overlayEl.setAttribute("aria-hidden", labelVisible ? "false" : "true");
+        lastLabelVisibleRef.current = labelVisible;
+      }
+
+      if (labelVisible) {
+        stageGroup.updateMatrixWorld(true);
+        const canvasW = state.size.width;
+        const canvasH = state.size.height;
+        const partMap = partObjectsRef.current;
+
+        for (const item of EXPLODED_LABELS) {
+          const endpoint = explodedOverlay.endpoints[item.id];
+          const lineEl = explodedOverlay.lineEls[item.id];
+          const dotEl = explodedOverlay.dotEls[item.id];
+          const partObj = partMap[item.part];
+          if (!endpoint || !lineEl || !dotEl || !partObj) continue;
+
+          setAnchorLocalPoint(projVec, item.id, isDesktop);
+          partObj.localToWorld(projVec);
+          projVec.project(camera);
+
+          const x1 =
+            (projVec.x * 0.5 + 0.5) * canvasW - explodedOverlay.overlayLeft;
+          const y1 =
+            (-projVec.y * 0.5 + 0.5) * canvasH - explodedOverlay.overlayTop;
+
+          const x1Str = x1.toFixed(1);
+          const y1Str = y1.toFixed(1);
+          lineEl.setAttribute("x1", x1Str);
+          lineEl.setAttribute("y1", y1Str);
+          lineEl.setAttribute("x2", endpoint.x.toFixed(1));
+          lineEl.setAttribute("y2", endpoint.y.toFixed(1));
+          dotEl.setAttribute("cx", x1Str);
+          dotEl.setAttribute("cy", y1Str);
+        }
+      }
     }
   });
 
@@ -368,17 +581,11 @@ export function WatchScene() {
       </Environment>
 
       <group ref={stageGroupRef}>
-        <Float
-          enabled={!prefersReducedMotion}
-          speed={1.5}
-          rotationIntensity={0.22}
-          floatIntensity={0.3}
-          floatingRange={[-0.06, 0.06]}
-        >
+        <group ref={floatGroupRef}>
           <group ref={poseGroupRef}>
             <WatchModel prefersReducedMotion={prefersReducedMotion} />
           </group>
-        </Float>
+        </group>
 
         <mesh
           ref={shadowMeshRef}

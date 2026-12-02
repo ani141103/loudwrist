@@ -609,7 +609,7 @@ export function WatchModel({
         name={WATCH_PARTS.battery}
         position={WATCH_PART_POSES.battery.position}
       >
-        <RoundedBox args={[0.96, 1.14, 0.08]} radius={0.025} smoothness={3}>
+        <RoundedBox args={[0.96, 1.14, 0.055]} radius={0.02} smoothness={3}>
           <meshStandardMaterial
             color={WATCH_DEFAULT_COLORS.battery}
             metalness={0.18}

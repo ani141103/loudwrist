@@ -19,8 +19,8 @@ export const WATCH_PART_POSES: Record<
 > = {
   caseBody: { position: [0, 0, 0] },
   backPlate: { position: [0, 0, -0.222] },
-  battery: { position: [0, 0, -0.135] },
-  chip: { position: [0, 0, 0] },
+  battery: { position: [0, 0, -0.055] },
+  chip: { position: [0, 0, -0.145] },
   screen: { position: [0, 0, 0.135] },
   glass: { position: [0, 0, 0.214] },
   crown: { position: [0.92, 0.28, 0] },
@@ -28,6 +28,67 @@ export const WATCH_PART_POSES: Record<
   strapTop: { position: [0, 0.98, 0] },
   strapBottom: { position: [0, -0.98, 0] },
 };
+
+export const EXPLODED_ROTATION: {
+  desktop: [number, number, number];
+  mobile: [number, number, number];
+} = {
+  desktop: [-0.28, -0.72, 0.05],
+  mobile: [-0.28, -0.72, 0.05],
+};
+
+export const EXPLODED_PART_OFFSETS: {
+  desktop: Record<WatchPartName, [number, number, number]>;
+  mobile: Record<WatchPartName, [number, number, number]>;
+} = {
+  desktop: {
+    glass: [0, 0, 1.3],
+    screen: [0, 0, 0.72],
+    caseBody: [0, 0, 0],
+    battery: [0, 0, -0.68],
+    chip: [0, 0, -1.26],
+    backPlate: [0, 0, -1.86],
+    crown: [0.55, 0, 0],
+    sideButton: [0.55, 0, 0],
+    strapTop: [0, 0.62, 0],
+    strapBottom: [0, -0.62, 0],
+  },
+  mobile: {
+    glass: [0, 0, 1.05],
+    screen: [0, 0, 0.58],
+    caseBody: [0, 0, 0],
+    battery: [0, 0, -0.56],
+    chip: [0, 0, -1.04],
+    backPlate: [0, 0, -1.54],
+    crown: [0.42, 0, 0],
+    sideButton: [0.42, 0, 0],
+    strapTop: [0, 0.46, 0],
+    strapBottom: [0, -0.46, 0],
+  },
+};
+
+export const EXPLODED_LABELS = [
+  { id: "glass", label: "Glass", part: WATCH_PARTS.glass, mobile: true },
+  { id: "screen", label: "Screen", part: WATCH_PARTS.screen, mobile: true },
+  { id: "caseBody", label: "Case", part: WATCH_PARTS.caseBody, mobile: false },
+  { id: "battery", label: "Battery", part: WATCH_PARTS.battery, mobile: true },
+  { id: "chip", label: "Chip", part: WATCH_PARTS.chip, mobile: true },
+  {
+    id: "backPlate",
+    label: "Back plate",
+    part: WATCH_PARTS.backPlate,
+    mobile: true,
+  },
+  { id: "crown", label: "Crown", part: WATCH_PARTS.crown, mobile: false },
+  {
+    id: "strapTop",
+    label: "Strap",
+    part: WATCH_PARTS.strapTop,
+    mobile: false,
+  },
+] as const;
+
+export type ExplodedLabelId = (typeof EXPLODED_LABELS)[number]["id"];
 
 export const WATCH_DEFAULT_COLORS = {
   caseBody: "#3a404a",
@@ -75,6 +136,8 @@ export const SECTION_IDS = [
 
 export type SectionId = (typeof SECTION_IDS)[number];
 
+export const EXPLODED_SECTION_INDEX = 4;
+export const EXPLODED_SECTION_HEIGHT_SVH = 400;
 export const CONFIGURATOR_SECTION_INDEX = 5;
 
 export interface WatchPose {
@@ -149,16 +212,16 @@ export const SECTION_POSES: Record<
   },
   exploded: {
     desktop: {
-      position: [0, 0.05, 0],
+      position: [0, -0.05, 0],
       rotation: [0, 0, 0],
-      scale: 0.85,
-      camera: { position: [0, 0.05, 6.2], fov: 36 },
+      scale: 0.64,
+      camera: { position: [0, 0.05, 6.8], fov: 36 },
     },
     mobile: {
-      position: [0, 1.38, 0],
+      position: [0, 0.04, 0],
       rotation: [0, 0, 0],
-      scale: 0.56,
-      camera: { position: [0, 0.05, 8.2], fov: 38 },
+      scale: 0.48,
+      camera: { position: [0, 0.05, 8.6], fov: 38 },
     },
   },
   configurator: {
