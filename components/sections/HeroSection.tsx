@@ -1,5 +1,7 @@
 "use client";
 
+import { SectionMarquee } from "@/components/ui/SectionMarquee";
+
 export function HeroSection() {
   const handleScrollToConfigurator = () => {
     const target = document.getElementById("configurator");
@@ -23,7 +25,7 @@ export function HeroSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 border-b-4 border-ink bg-hero"
       />
-      <div className="relative z-20 flex h-full w-full flex-col justify-end px-4 pt-6 pb-6 sm:px-8 lg:justify-center lg:px-14">
+      <div className="relative z-20 flex h-full w-full flex-col justify-end px-4 pt-6 pb-10 sm:px-8 sm:pb-12 lg:justify-center lg:px-14">
         <div
           data-story-copy
           className="w-full lg:w-[48%] lg:max-w-[560px]"
@@ -37,7 +39,7 @@ export function HeroSection() {
           <p className="mt-2 max-w-md text-sm leading-snug font-bold text-ink sm:mt-4 sm:text-lg">
             Built loud for the block. Zero apologies.
           </p>
-          <div className="mt-4 sm:mt-6">
+          <div className="mt-3 flex flex-wrap items-center gap-2.5 sm:mt-6 sm:gap-3">
             <button
               type="button"
               onClick={handleScrollToConfigurator}
@@ -45,9 +47,40 @@ export function HeroSection() {
             >
               Build Yours
             </button>
+            <nav
+              aria-label="Quick section links"
+              className="flex flex-wrap gap-1.5 sm:gap-2"
+            >
+              <a
+                href="#story-1"
+                className="border-2 border-ink bg-paper px-2.5 py-1 font-display text-xs font-black tracking-wide text-ink uppercase shadow-[2px_2px_0_var(--ink)] hover:bg-story-1 focus-visible:outline-4 focus-visible:outline-ink focus-visible:outline-offset-2 sm:text-sm"
+              >
+                Story
+              </a>
+              <a
+                href="#features"
+                className="border-2 border-ink bg-paper px-2.5 py-1 font-display text-xs font-black tracking-wide text-ink uppercase shadow-[2px_2px_0_var(--ink)] hover:bg-story-1 focus-visible:outline-4 focus-visible:outline-ink focus-visible:outline-offset-2 sm:text-sm"
+              >
+                Features
+              </a>
+              <a
+                href="#exploded"
+                className="border-2 border-ink bg-paper px-2.5 py-1 font-display text-xs font-black tracking-wide text-ink uppercase shadow-[2px_2px_0_var(--ink)] hover:bg-story-1 focus-visible:outline-4 focus-visible:outline-ink focus-visible:outline-offset-2 sm:text-sm"
+              >
+                Build
+              </a>
+              <a
+                href="#specs"
+                className="border-2 border-ink bg-paper px-2.5 py-1 font-display text-xs font-black tracking-wide text-ink uppercase shadow-[2px_2px_0_var(--ink)] hover:bg-story-1 focus-visible:outline-4 focus-visible:outline-ink focus-visible:outline-offset-2 sm:text-sm"
+              >
+                Specs
+              </a>
+            </nav>
           </div>
         </div>
       </div>
+
+      <SectionMarquee edge="bottom" variant="dark" />
     </section>
   );
 }

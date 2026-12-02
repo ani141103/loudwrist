@@ -129,16 +129,28 @@ export const SECTION_IDS = [
   "story-1",
   "story-2",
   "story-3",
+  "features",
   "exploded",
   "configurator",
+  "specs",
   "footer",
 ] as const;
 
 export type SectionId = (typeof SECTION_IDS)[number];
 
-export const EXPLODED_SECTION_INDEX = 4;
+const SECTION_INDEX_BY_ID = SECTION_IDS.reduce(
+  (acc, id, index) => {
+    acc[id] = index;
+    return acc;
+  },
+  {} as Record<SectionId, number>,
+);
+
+export function getSectionIndex(id: SectionId): number {
+  return SECTION_INDEX_BY_ID[id];
+}
+
 export const EXPLODED_SECTION_HEIGHT_SVH = 400;
-export const CONFIGURATOR_SECTION_INDEX = 5;
 
 export interface WatchPose {
   position: [number, number, number];
@@ -210,6 +222,20 @@ export const SECTION_POSES: Record<
       camera: { position: [0, 0.05, 7.2], fov: 37 },
     },
   },
+  features: {
+    desktop: {
+      position: [1.55, -0.02, 0],
+      rotation: [0.18, -0.58, 0.06],
+      scale: 0.72,
+      camera: { position: [0, 0.05, 6.2], fov: 36 },
+    },
+    mobile: {
+      position: [0, 1.65, 0],
+      rotation: [0.18, -0.58, 0.06],
+      scale: 0.42,
+      camera: { position: [0, 0.05, 8.2], fov: 38 },
+    },
+  },
   exploded: {
     desktop: {
       position: [0, -0.05, 0],
@@ -235,6 +261,20 @@ export const SECTION_POSES: Record<
       position: [0, 1.5, 0],
       rotation: [0.16, -0.45, 0.06],
       scale: 0.6,
+      camera: { position: [0, 0.05, 8.2], fov: 38 },
+    },
+  },
+  specs: {
+    desktop: {
+      position: [-1.55, 0, 0],
+      rotation: [0.06, -1.42, 0.04],
+      scale: 0.78,
+      camera: { position: [0, 0.05, 6.2], fov: 36 },
+    },
+    mobile: {
+      position: [0, 1.62, 0],
+      rotation: [0.06, -1.42, 0.04],
+      scale: 0.38,
       camera: { position: [0, 0.05, 8.2], fov: 38 },
     },
   },
@@ -437,6 +477,76 @@ export const WATCH_FACES = [
 ] as const;
 
 export type WatchFaceId = (typeof WATCH_FACES)[number]["id"];
+
+export const WATCH_PART_COUNT = Object.keys(WATCH_PARTS).length;
+
+export const FEATURE_CARDS = [
+  {
+    id: "loud-display",
+    title: "LOUD DISPLAY",
+    body: "Big type, big color. Your time reads from across the street.",
+    badge: null,
+    badgeBg: null,
+    tiltClass: "",
+  },
+  {
+    id: "tough-frame",
+    title: "TOUGH FRAME",
+    body: "A chunky rounded-square case in five finishes.",
+    badge: `${CASE_FINISHES.length} FINISHES`,
+    badgeBg: "bg-hero",
+    tiltClass: "-rotate-2",
+  },
+  {
+    id: "strap-swap",
+    title: "STRAP SWAP",
+    body: "Six colors, three materials. Change the whole mood.",
+    badge: `${STRAP_COLORS.length} COLORWAYS`,
+    badgeBg: "bg-story-1",
+    tiltClass: "rotate-2",
+  },
+  {
+    id: "crown-button",
+    title: "CROWN + BUTTON",
+    body: "One crown, one action button. Easy to find without looking.",
+    badge: null,
+    badgeBg: null,
+    tiltClass: "",
+  },
+  {
+    id: "three-faces",
+    title: "THREE FACES",
+    body: "Chrono, Volt Matrix and Mono Spec.",
+    badge: `${WATCH_FACES.length} FACES`,
+    badgeBg: "bg-story-3",
+    tiltClass: "-rotate-2",
+  },
+  {
+    id: "layered-build",
+    title: "LAYERED BUILD",
+    body: "Ten parts stacked from crystal to backplate.",
+    badge: `${WATCH_PART_COUNT} PARTS`,
+    badgeBg: "bg-exploded",
+    tiltClass: "rotate-2",
+  },
+] as const;
+
+export const SPEC_ROWS = [
+  { label: "Case", value: "rounded square, 44 mm" },
+  { label: "Thickness", value: "11 mm" },
+  { label: "Weight", value: "48 g" },
+  { label: "Display", value: "1.9 in square, always readable" },
+  { label: "Battery", value: "up to 5 days" },
+  { label: "Water resistance", value: "5 ATM" },
+  { label: "Connectivity", value: "Bluetooth 5.3" },
+  { label: "Finishes", value: `${CASE_FINISHES.length} finishes` },
+  {
+    label: "Straps",
+    value: `${STRAP_COLORS.length} colors, ${STRAP_MATERIALS.length} materials`,
+  },
+  { label: "Faces", value: `${WATCH_FACES.length} faces` },
+  { label: "Starting price", value: `$${BASE_WATCH_PRICE}` },
+] as const;
 
 export interface StageRect {
   left: number;

@@ -17,9 +17,12 @@ export interface ExplodedDomHandles {
 export interface ScrollStoryState {
   targetProgress: number;
   targetExploded: number;
+  specsScrollWorldY: number;
   activeIndex: number;
   isDesktop: boolean;
+  featuresPose: StagePose | null;
   configuratorPose: StagePose | null;
+  specsPose: StagePose | null;
   footerPose: StagePose | null;
   explodedOverlay: ExplodedDomHandles;
 }
@@ -28,9 +31,12 @@ export const scrollStoryRef: { current: ScrollStoryState } = {
   current: {
     targetProgress: 0,
     targetExploded: 0,
+    specsScrollWorldY: 0,
     activeIndex: 0,
     isDesktop: true,
+    featuresPose: null,
     configuratorPose: null,
+    specsPose: null,
     footerPose: null,
     explodedOverlay: {
       overlayEl: null,

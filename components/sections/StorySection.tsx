@@ -1,3 +1,5 @@
+import { SectionMarquee } from "@/components/ui/SectionMarquee";
+
 const STORY_PANELS = [
   {
     id: "story-1",
@@ -45,7 +47,11 @@ export function StorySection() {
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 z-0 border-b-4 border-ink ${panel.bgClass}`}
           />
-          <div className="relative z-20 flex h-full w-full flex-col justify-end px-4 pt-6 pb-6 sm:px-8 lg:justify-center lg:px-14">
+          <div
+            className={`relative z-20 flex h-full w-full flex-col justify-end px-4 pt-6 sm:px-8 lg:justify-center lg:px-14 ${
+              panel.id === "story-3" ? "pb-10 sm:pb-12" : "pb-6"
+            }`}
+          >
             <div
               data-story-copy
               className={`w-full border-4 border-ink bg-paper p-4 shadow-[6px_6px_0_var(--ink)] sm:p-6 lg:w-[44%] lg:max-w-[500px] ${
@@ -65,6 +71,9 @@ export function StorySection() {
               </p>
             </div>
           </div>
+          {panel.id === "story-3" ? (
+            <SectionMarquee edge="bottom" variant="lime" />
+          ) : null}
         </div>
       ))}
     </section>

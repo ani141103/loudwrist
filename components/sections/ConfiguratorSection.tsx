@@ -163,7 +163,10 @@ export function ConfiguratorSection() {
         </div>
 
         {/* Configurator control panel: bottom 52% on mobile/portrait, right column on desktop */}
-        <div className="flex h-[52%] w-full min-h-0 flex-col border-t-4 border-ink bg-paper lg:h-full lg:w-[440px] lg:shrink-0 lg:border-t-0 lg:border-l-4 xl:w-[480px]">
+        <div
+          data-configurator-panel
+          className="flex h-[52%] w-full min-h-0 flex-col border-t-4 border-ink bg-paper lg:h-full lg:w-[440px] lg:shrink-0 lg:border-t-0 lg:border-l-4 xl:w-[480px]"
+        >
           {/* Always visible build summary & Reset View */}
           <div className="flex shrink-0 flex-col gap-1 border-b-4 border-ink bg-story-1 px-3 py-1.5 sm:gap-2 sm:px-5 sm:py-3">
             <div className="min-w-0">

@@ -5,11 +5,11 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   computeStagePose,
-  CONFIGURATOR_SECTION_INDEX,
   EXPLODED_LABELS,
   EXPLODED_SECTION_HEIGHT_SVH,
-  EXPLODED_SECTION_INDEX,
+  getSectionIndex,
   SECTION_IDS,
+  SECTION_POSES,
   type ExplodedLabelId,
   type StageRect,
 } from "@/lib/config";
@@ -26,6 +26,14 @@ function clamp(value: number, min: number, max: number): number {
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const u = clamp((x - edge0) / (edge1 - edge0), 0, 1);
   return u * u * (3 - 2 * u);
+}
+
+function computeCopyFadeOpacity(dist: number): number {
+  if (dist >= 0.44) return 0;
+  if (dist > 0.14) {
+    return 1 - smoothstep(0.14, 0.44, dist);
+  }
+  return 1;
 }
 
 function evaluateExplodedCurve(u: number): number {
@@ -64,22 +72,54 @@ export function ScrollStoryController() {
     let sectionTops: number[] = [];
     let sectionHeights: number[] = [];
     let viewportHeight = window.innerHeight;
+    let specsOverflowPx = 0;
+    let specsWorldPerPx = 0;
+
+    const heroIdx = getSectionIndex("hero");
+    const featuresIdx = getSectionIndex("features");
+    const explodedIdx = getSectionIndex("exploded");
+    const configuratorIdx = getSectionIndex("configurator");
+    const specsIdx = getSectionIndex("specs");
+    const footerIdx = getSectionIndex("footer");
 
     const sectionEls = SECTION_IDS.map((id) => document.getElementById(id));
-    const explodedEl = sectionEls[EXPLODED_SECTION_INDEX];
-    const configuratorEl = sectionEls[CONFIGURATOR_SECTION_INDEX];
-    const footerEl = sectionEls[SECTION_IDS.length - 1];
+    const featuresEl = sectionEls[featuresIdx];
+    const explodedEl = sectionEls[explodedIdx];
+    const configuratorEl = sectionEls[configuratorIdx];
+    const specsEl = sectionEls[specsIdx];
+    const footerEl = sectionEls[footerIdx];
+
+    const featuresStageEl =
+      featuresEl?.querySelector<HTMLElement>("[data-features-stage]") ?? null;
     const configuratorStageEl =
       configuratorEl?.querySelector<HTMLElement>("[data-configurator-stage]") ??
       null;
+    const configuratorPanelEl =
+      configuratorEl?.querySelector<HTMLElement>("[data-configurator-panel]") ??
+      null;
+    const specsStageEl =
+      specsEl?.querySelector<HTMLElement>("[data-specs-stage]") ?? null;
     const footerStageEl =
       footerEl?.querySelector<HTMLElement>("[data-footer-stage]") ?? null;
 
     const copyEls = sectionEls.map((el, index) =>
-      index === CONFIGURATOR_SECTION_INDEX
+      index === configuratorIdx
         ? null
         : (el?.querySelector<HTMLElement>("[data-story-copy]") ?? null),
     );
+
+    const setConfiguratorPanelInteractive = (interactive: boolean) => {
+      if (!configuratorPanelEl) return;
+      if (interactive) {
+        configuratorPanelEl.style.pointerEvents = "";
+        configuratorPanelEl.removeAttribute("aria-hidden");
+        configuratorPanelEl.inert = false;
+      } else {
+        configuratorPanelEl.style.pointerEvents = "none";
+        configuratorPanelEl.setAttribute("aria-hidden", "true");
+        configuratorPanelEl.inert = true;
+      }
+    };
 
     const cacheExplodedOverlay = () => {
       const overlay = scrollStoryRef.current.explodedOverlay;
@@ -131,7 +171,7 @@ export function ScrollStoryController() {
       sectionTops = sectionEls.map((el) => (el ? el.offsetTop : 0));
       sectionHeights = sectionEls.map((el, index) => {
         if (el) return el.offsetHeight;
-        return index === EXPLODED_SECTION_INDEX
+        return index === explodedIdx
           ? window.innerHeight * (EXPLODED_SECTION_HEIGHT_SVH / 100)
           : window.innerHeight;
       });
@@ -141,6 +181,18 @@ export function ScrollStoryController() {
       viewportHeight = vh;
       const isDesktop = vw >= 1024;
       scrollStoryRef.current.isDesktop = isDesktop;
+
+      const featRect = measureChildRect(featuresEl, featuresStageEl);
+      if (featRect) {
+        scrollStoryRef.current.featuresPose = computeStagePose(
+          featRect,
+          vw,
+          vh,
+          isDesktop,
+          0.84,
+          isDesktop ? 0.76 : 0.44,
+        );
+      }
 
       const cfgRect = measureChildRect(configuratorEl, configuratorStageEl);
       if (cfgRect) {
@@ -153,6 +205,30 @@ export function ScrollStoryController() {
           1,
         );
       }
+
+      const specsRect = measureChildRect(specsEl, specsStageEl);
+      if (specsRect) {
+        scrollStoryRef.current.specsPose = computeStagePose(
+          specsRect,
+          vw,
+          vh,
+          isDesktop,
+          0.84,
+          isDesktop ? 0.82 : 0.4,
+        );
+      }
+
+      const specsCam =
+        SECTION_POSES.specs[isDesktop ? "desktop" : "mobile"].camera;
+      const specsWatchZ =
+        SECTION_POSES.specs[isDesktop ? "desktop" : "mobile"].position[2];
+      const specsDistance = Math.max(specsCam.position[2] - specsWatchZ, 0.1);
+      const specsWorldH =
+        2 * specsDistance * Math.tan((specsCam.fov * Math.PI) / 360);
+      specsWorldPerPx = vh > 0 ? specsWorldH / vh : 0;
+      specsOverflowPx = isDesktop
+        ? 0
+        : Math.max(0, (sectionHeights[specsIdx] ?? vh) - vh);
 
       const ftrRect = measureChildRect(footerEl, footerStageEl);
       if (ftrRect) {
@@ -176,10 +252,9 @@ export function ScrollStoryController() {
 
       const y = window.scrollY;
       const vh = Math.max(viewportHeight, 1);
-      const lastIdx = SECTION_IDS.length - 1;
-      const expStart = sectionTops[EXPLODED_SECTION_INDEX];
-      const cfgStart = sectionTops[CONFIGURATOR_SECTION_INDEX];
-      const explodedHeight = sectionHeights[EXPLODED_SECTION_INDEX];
+      const expStart = sectionTops[explodedIdx];
+      const cfgStart = sectionTops[configuratorIdx];
+      const explodedHeight = sectionHeights[explodedIdx];
       const stickyViewportHeight =
         explodedHeight > 0
           ? explodedHeight * (100 / EXPLODED_SECTION_HEIGHT_SVH)
@@ -190,27 +265,49 @@ export function ScrollStoryController() {
       );
       const expUnpin = Math.min(expStart + stickySpan, cfgStart);
 
-      let targetProgress = 0;
-      let targetExploded = 0;
+      const specsStart = sectionTops[specsIdx];
+      const footerStart = sectionTops[footerIdx];
+      const specsBottom = Math.min(specsStart + specsOverflowPx, footerStart);
 
-      if (y <= sectionTops[0]) {
-        targetProgress = 0;
-      } else if (y >= sectionTops[lastIdx]) {
-        targetProgress = lastIdx;
+      let targetProgress = heroIdx;
+      let targetExploded = 0;
+      let specsScrollWorldY = 0;
+
+      if (y <= sectionTops[heroIdx]) {
+        targetProgress = heroIdx;
+      } else if (y >= sectionTops[footerIdx]) {
+        targetProgress = footerIdx;
       } else if (y >= expStart && y <= cfgStart) {
         if (y <= expUnpin) {
-          targetProgress = EXPLODED_SECTION_INDEX;
+          targetProgress = explodedIdx;
           const u = clamp((y - expStart) / stickySpan, 0, 1);
           targetExploded = evaluateExplodedCurve(u);
         } else {
           const exitSpan = Math.max(cfgStart - expUnpin, 1);
           targetProgress =
-            EXPLODED_SECTION_INDEX + clamp((y - expUnpin) / exitSpan, 0, 1);
+            explodedIdx + clamp((y - expUnpin) / exitSpan, 0, 1);
           targetExploded = 0;
         }
+      } else if (y >= specsStart && y < footerStart) {
+        if (y <= specsBottom) {
+          targetProgress = specsIdx;
+          specsScrollWorldY = (y - specsStart) * specsWorldPerPx;
+        } else {
+          const exitSpan = Math.max(footerStart - specsBottom, 1);
+          const exitFrac = clamp((y - specsBottom) / exitSpan, 0, 1);
+          targetProgress = specsIdx + exitFrac;
+          if (!scrollStoryRef.current.isDesktop) {
+            const holdExitY = Math.min(
+              y - specsStart,
+              specsOverflowPx + 0.38 * exitSpan,
+            );
+            const clearBlend = smoothstep(0.42, 0.72, exitFrac);
+            specsScrollWorldY = holdExitY * specsWorldPerPx * (1 - clearBlend);
+          }
+        }
       } else {
-        for (let i = 0; i < lastIdx; i++) {
-          if (i === EXPLODED_SECTION_INDEX) continue;
+        for (let i = 0; i < SECTION_IDS.length - 1; i++) {
+          if (i === explodedIdx || i === specsIdx) continue;
           const start = sectionTops[i];
           const end = sectionTops[i + 1];
           if (y >= start && y <= end) {
@@ -222,7 +319,7 @@ export function ScrollStoryController() {
       }
 
       const centerY = y + vh * 0.5;
-      let activeIndex = lastIdx;
+      let activeIndex = footerIdx;
       for (let i = 0; i < SECTION_IDS.length; i++) {
         const top = sectionTops[i];
         const bottom = top + sectionHeights[i];
@@ -234,8 +331,8 @@ export function ScrollStoryController() {
 
       if (lastActiveIndex !== activeIndex) {
         if (
-          lastActiveIndex === CONFIGURATOR_SECTION_INDEX &&
-          activeIndex !== CONFIGURATOR_SECTION_INDEX
+          lastActiveIndex === configuratorIdx &&
+          activeIndex !== configuratorIdx
         ) {
           useWatchStore.getState().resetView();
         }
@@ -244,6 +341,7 @@ export function ScrollStoryController() {
 
       scrollStoryRef.current.targetProgress = targetProgress;
       scrollStoryRef.current.targetExploded = targetExploded;
+      scrollStoryRef.current.specsScrollWorldY = specsScrollWorldY;
       scrollStoryRef.current.activeIndex = activeIndex;
 
       // Sticky overlay position in viewport CSS pixels without layout reads
@@ -272,27 +370,44 @@ export function ScrollStoryController() {
         }
 
         let dist = 0;
-        if (i === EXPLODED_SECTION_INDEX) {
+        if (i === explodedIdx) {
           if (y < expStart) {
             dist = (expStart - y) / stickyViewportHeight;
           } else if (y > expUnpin) {
             dist = (y - expUnpin) / stickyViewportHeight;
+          }
+        } else if (i === specsIdx) {
+          if (y < specsStart) {
+            dist = (specsStart - y) / vh;
+          } else if (y > specsBottom) {
+            dist = (y - specsBottom) / vh;
           }
         } else {
           const height = Math.max(sectionHeights[i] || vh, 1);
           dist = Math.abs(y - sectionTops[i]) / height;
         }
 
-        let opacity = 1;
-        if (dist >= 0.44) {
-          opacity = 0;
-        } else if (dist > 0.14) {
-          const u = (dist - 0.14) / (0.44 - 0.14);
-          opacity = 1 - u * u * (3 - 2 * u);
-        }
-
+        const opacity = computeCopyFadeOpacity(dist);
         copyEl.style.opacity = opacity.toFixed(3);
         copyEl.style.pointerEvents = opacity < 0.1 ? "none" : "";
+      }
+
+      // Fade mobile Configurator drawer cleanly while exiting toward Specs so it never covers the watch
+      if (configuratorPanelEl) {
+        if (
+          scrollStoryRef.current.isDesktop ||
+          reducedMotion ||
+          y <= cfgStart ||
+          y >= specsStart
+        ) {
+          configuratorPanelEl.style.opacity = "";
+          setConfiguratorPanelInteractive(true);
+        } else {
+          const exitDist = (y - cfgStart) / vh;
+          const opacity = computeCopyFadeOpacity(exitDist);
+          configuratorPanelEl.style.opacity = opacity.toFixed(3);
+          setConfiguratorPanelInteractive(opacity >= 0.1);
+        }
       }
     };
 
@@ -344,6 +459,10 @@ export function ScrollStoryController() {
           copyEl.style.opacity = "";
           copyEl.style.pointerEvents = "";
         }
+      }
+      if (configuratorPanelEl) {
+        configuratorPanelEl.style.opacity = "";
+        setConfiguratorPanelInteractive(true);
       }
     };
   }, []);

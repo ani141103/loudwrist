@@ -5,16 +5,16 @@ import { Environment, Lightformer } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
-  CONFIGURATOR_SECTION_INDEX,
   EXPLODED_LABELS,
   EXPLODED_PART_OFFSETS,
   EXPLODED_ROTATION,
-  EXPLODED_SECTION_INDEX,
+  getSectionIndex,
   SECTION_IDS,
   SECTION_POSES,
   WATCH_PART_POSES,
   WATCH_PARTS,
   type ExplodedLabelId,
+  type SectionId,
   type StagePose,
   type WatchPartName,
   type WatchPose,
@@ -40,8 +40,19 @@ function getReducedMotionServerSnapshot() {
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const HOLD_RATIO = 0.12;
-const FOOTER_SECTION_INDEX = SECTION_IDS.length - 1;
-const SECTION_SHADOW_ALPHA = [1, 1, 1, 1, 0, 1, 0] as const;
+const EXPLODED_INDEX = getSectionIndex("exploded");
+const CONFIGURATOR_INDEX = getSectionIndex("configurator");
+const SECTION_SHADOW_ALPHA: Record<SectionId, number> = {
+  hero: 1,
+  "story-1": 1,
+  "story-2": 1,
+  "story-3": 1,
+  features: 0,
+  exploded: 0,
+  configurator: 1,
+  specs: 0,
+  footer: 0,
+};
 const SHADOW_MAX_OPACITY = 0.85;
 const WATCH_PART_NAMES = Object.values(WATCH_PARTS) as WatchPartName[];
 
@@ -57,64 +68,61 @@ function smoothstep01(edge0: number, edge1: number, x: number): number {
   return u * u * (3 - 2 * u);
 }
 
+interface StagePosesMap {
+  featuresPose: StagePose | null;
+  configuratorPose: StagePose | null;
+  specsPose: StagePose | null;
+  footerPose: StagePose | null;
+}
+
+function getStagePoseForIndex(
+  index: number,
+  stages: StagePosesMap,
+): StagePose | null {
+  switch (SECTION_IDS[index]) {
+    case "features":
+      return stages.featuresPose;
+    case "configurator":
+      return stages.configuratorPose;
+    case "specs":
+      return stages.specsPose;
+    case "footer":
+      return stages.footerPose;
+    default:
+      return null;
+  }
+}
+
 function getPosePositionX(
   index: number,
   base: WatchPose,
-  cfgPose: StagePose | null,
-  ftrPose: StagePose | null,
+  stages: StagePosesMap,
 ): number {
-  if (index === CONFIGURATOR_SECTION_INDEX && cfgPose) {
-    return cfgPose.position[0];
-  }
-  if (index === FOOTER_SECTION_INDEX && ftrPose) {
-    return ftrPose.position[0];
-  }
-  return base.position[0];
+  return getStagePoseForIndex(index, stages)?.position[0] ?? base.position[0];
 }
 
 function getPosePositionY(
   index: number,
   base: WatchPose,
-  cfgPose: StagePose | null,
-  ftrPose: StagePose | null,
+  stages: StagePosesMap,
 ): number {
-  if (index === CONFIGURATOR_SECTION_INDEX && cfgPose) {
-    return cfgPose.position[1];
-  }
-  if (index === FOOTER_SECTION_INDEX && ftrPose) {
-    return ftrPose.position[1];
-  }
-  return base.position[1];
+  return getStagePoseForIndex(index, stages)?.position[1] ?? base.position[1];
 }
 
 function getPosePositionZ(
   index: number,
   base: WatchPose,
-  cfgPose: StagePose | null,
-  ftrPose: StagePose | null,
+  stages: StagePosesMap,
 ): number {
-  if (index === CONFIGURATOR_SECTION_INDEX && cfgPose) {
-    return cfgPose.position[2];
-  }
-  if (index === FOOTER_SECTION_INDEX && ftrPose) {
-    return ftrPose.position[2];
-  }
-  return base.position[2];
+  return getStagePoseForIndex(index, stages)?.position[2] ?? base.position[2];
 }
 
 function getPoseScale(
   index: number,
   base: WatchPose,
-  cfgPose: StagePose | null,
-  ftrPose: StagePose | null,
+  stages: StagePosesMap,
 ): number {
-  if (index === CONFIGURATOR_SECTION_INDEX && cfgPose) {
-    return cfgPose.scale;
-  }
-  if (index === FOOTER_SECTION_INDEX && ftrPose) {
-    return ftrPose.scale;
-  }
-  return base.scale;
+  return getStagePoseForIndex(index, stages)?.scale ?? base.scale;
 }
 
 function setAnchorLocalPoint(
@@ -230,21 +238,21 @@ export function WatchScene() {
       dragQuat,
       projVec,
     } = mathScratchRef.current;
+    const scrollState = scrollStoryRef.current;
     const {
       targetProgress,
       targetExploded,
+      specsScrollWorldY,
       activeIndex,
       isDesktop,
-      configuratorPose,
-      footerPose,
       explodedOverlay,
-    } = scrollStoryRef.current;
+    } = scrollState;
     const breakpointKey = isDesktop ? "desktop" : "mobile";
     const dragYaw = useWatchStore.getState().dragYaw;
 
     const inConfigurator =
-      activeIndex === CONFIGURATOR_SECTION_INDEX ||
-      Math.abs(targetProgress - CONFIGURATOR_SECTION_INDEX) < 0.35;
+      activeIndex === CONFIGURATOR_INDEX ||
+      Math.abs(targetProgress - CONFIGURATOR_INDEX) < 0.35;
     const targetDragYaw = inConfigurator ? dragYaw : 0;
 
     let currentExploded = 0;
@@ -252,19 +260,19 @@ export function WatchScene() {
 
     if (prefersReducedMotion) {
       smoothedProgressRef.current = activeIndex;
-      currentExploded = activeIndex === EXPLODED_SECTION_INDEX ? 1 : 0;
+      currentExploded = activeIndex === EXPLODED_INDEX ? 1 : 0;
       smoothedExplodedRef.current = currentExploded;
       smoothedDragYawRef.current = targetDragYaw;
       labelOpacity = currentExploded;
 
       const base = SECTION_POSES[SECTION_IDS[activeIndex]][breakpointKey];
       stageGroup.position.set(
-        getPosePositionX(activeIndex, base, configuratorPose, footerPose),
-        getPosePositionY(activeIndex, base, configuratorPose, footerPose),
-        getPosePositionZ(activeIndex, base, configuratorPose, footerPose),
+        getPosePositionX(activeIndex, base, scrollState),
+        getPosePositionY(activeIndex, base, scrollState) + specsScrollWorldY,
+        getPosePositionZ(activeIndex, base, scrollState),
       );
       stageGroup.scale.setScalar(
-        getPoseScale(activeIndex, base, configuratorPose, footerPose),
+        getPoseScale(activeIndex, base, scrollState),
       );
 
       floatGroup.position.set(0, 0, 0);
@@ -297,7 +305,7 @@ export function WatchScene() {
         camera.updateProjectionMatrix();
       }
 
-      const shadowAlpha = SECTION_SHADOW_ALPHA[activeIndex] ?? 1;
+      const shadowAlpha = SECTION_SHADOW_ALPHA[SECTION_IDS[activeIndex]] ?? 1;
       if (shadowMeshRef.current && shadowMatRef.current) {
         shadowMeshRef.current.visible = shadowAlpha > 0.01;
         shadowMatRef.current.opacity = shadowAlpha * SHADOW_MAX_OPACITY;
@@ -350,25 +358,25 @@ export function WatchScene() {
 
       stageGroup.position.set(
         THREE.MathUtils.lerp(
-          getPosePositionX(idxA, poseA, configuratorPose, footerPose),
-          getPosePositionX(idxB, poseB, configuratorPose, footerPose),
+          getPosePositionX(idxA, poseA, scrollState),
+          getPosePositionX(idxB, poseB, scrollState),
           t,
         ),
         THREE.MathUtils.lerp(
-          getPosePositionY(idxA, poseA, configuratorPose, footerPose),
-          getPosePositionY(idxB, poseB, configuratorPose, footerPose),
+          getPosePositionY(idxA, poseA, scrollState),
+          getPosePositionY(idxB, poseB, scrollState),
           t,
-        ),
+        ) + specsScrollWorldY,
         THREE.MathUtils.lerp(
-          getPosePositionZ(idxA, poseA, configuratorPose, footerPose),
-          getPosePositionZ(idxB, poseB, configuratorPose, footerPose),
+          getPosePositionZ(idxA, poseA, scrollState),
+          getPosePositionZ(idxB, poseB, scrollState),
           t,
         ),
       );
       stageGroup.scale.setScalar(
         THREE.MathUtils.lerp(
-          getPoseScale(idxA, poseA, configuratorPose, footerPose),
-          getPoseScale(idxB, poseB, configuratorPose, footerPose),
+          getPoseScale(idxA, poseA, scrollState),
+          getPoseScale(idxB, poseB, scrollState),
           t,
         ),
       );
@@ -434,8 +442,8 @@ export function WatchScene() {
       }
 
       const shadowAlpha = THREE.MathUtils.lerp(
-        SECTION_SHADOW_ALPHA[idxA] ?? 1,
-        SECTION_SHADOW_ALPHA[idxB] ?? 1,
+        SECTION_SHADOW_ALPHA[SECTION_IDS[idxA]] ?? 1,
+        SECTION_SHADOW_ALPHA[SECTION_IDS[idxB]] ?? 1,
         t,
       );
       if (shadowMeshRef.current && shadowMatRef.current) {

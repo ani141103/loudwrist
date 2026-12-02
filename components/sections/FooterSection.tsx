@@ -48,6 +48,12 @@ export function FooterSection() {
               Story
             </a>
             <a
+              href="#features"
+              className="border-[3px] border-paper bg-footer px-3.5 py-1.5 font-display text-base font-black tracking-wide text-paper uppercase hover:bg-story-1 hover:text-ink focus-visible:outline-4 focus-visible:outline-story-1 focus-visible:outline-offset-2 sm:px-4 sm:py-2 sm:text-lg"
+            >
+              Features
+            </a>
+            <a
               href="#exploded"
               className="border-[3px] border-paper bg-footer px-3.5 py-1.5 font-display text-base font-black tracking-wide text-paper uppercase hover:bg-story-1 hover:text-ink focus-visible:outline-4 focus-visible:outline-story-1 focus-visible:outline-offset-2 sm:px-4 sm:py-2 sm:text-lg"
             >
@@ -58,6 +64,12 @@ export function FooterSection() {
               className="border-[3px] border-paper bg-story-1 px-3.5 py-1.5 font-display text-base font-black tracking-wide text-ink uppercase hover:bg-hero focus-visible:outline-4 focus-visible:outline-paper focus-visible:outline-offset-2 sm:px-4 sm:py-2 sm:text-lg"
             >
               Configurator
+            </a>
+            <a
+              href="#specs"
+              className="border-[3px] border-paper bg-footer px-3.5 py-1.5 font-display text-base font-black tracking-wide text-paper uppercase hover:bg-story-1 hover:text-ink focus-visible:outline-4 focus-visible:outline-story-1 focus-visible:outline-offset-2 sm:px-4 sm:py-2 sm:text-lg"
+            >
+              Specs
             </a>
           </nav>
         </div>

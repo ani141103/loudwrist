@@ -33,3 +33,25 @@ body {
   color: var(--ink);
   overflow-x: clip;
 }
+
+@keyframes lw-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.lw-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: lw-marquee 22s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lw-marquee-track {
+    animation-play-state: paused;
+  }
+}
