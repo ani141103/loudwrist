@@ -1,3 +1,5 @@
+import { AnimatedHeadline } from "@/components/ui/AnimatedHeadline";
+import { SectionBackdrop } from "@/components/ui/SectionBackdrop";
 import { SectionMarquee } from "@/components/ui/SectionMarquee";
 
 const STORY_PANELS = [
@@ -43,18 +45,22 @@ export function StorySection() {
           aria-label={panel.label}
           className="relative h-svh w-full overflow-hidden"
         >
+          <SectionBackdrop sectionId={panel.id} />
           <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 z-0 border-b-4 border-ink ${panel.bgClass}`}
-          />
-          <div
-            className={`relative z-20 flex h-full w-full flex-col justify-end px-4 pt-6 sm:px-8 lg:justify-center lg:px-14 ${
-              panel.id === "story-3" ? "pb-10 sm:pb-12" : "pb-6"
+            className={`relative z-20 flex h-full w-full flex-col justify-center gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-8 lg:justify-center lg:gap-0 lg:px-14 lg:py-12 ${
+              panel.id === "story-3"
+                ? "pb-[max(2.25rem,calc(env(safe-area-inset-bottom)+1.75rem))] sm:pb-12"
+                : "pb-[max(0.75rem,env(safe-area-inset-bottom))]"
             }`}
           >
             <div
+              data-story-stage
+              aria-hidden="true"
+              className="h-[35svh] [@media(max-width:1023px)_and_(min-height:760px)]:h-[36svh] w-full shrink-0 lg:hidden"
+            />
+            <div
               data-story-copy
-              className={`w-full border-4 border-ink bg-paper p-4 shadow-[6px_6px_0_var(--ink)] sm:p-6 lg:w-[44%] lg:max-w-[500px] ${
+              className={`w-full border-4 border-ink bg-paper p-4 shadow-[6px_6px_0_var(--ink)] [@media(max-width:1023px)_and_(min-height:760px)]:px-6 [@media(max-width:1023px)_and_(min-height:760px)]:py-8 sm:p-6 lg:w-[44%] lg:max-w-[500px] lg:p-6 ${
                 panel.align === "right" ? "lg:ml-auto" : ""
               }`}
             >
@@ -63,10 +69,12 @@ export function StorySection() {
               >
                 {panel.eyebrow}
               </span>
-              <h2 className="mt-2 font-display text-4xl leading-[0.9] font-black tracking-tight text-ink uppercase sm:mt-3 sm:text-6xl lg:text-7xl">
-                {panel.headline}
-              </h2>
-              <p className="mt-2 text-sm leading-snug font-bold text-ink sm:mt-3 sm:text-base">
+              <AnimatedHeadline
+                text={panel.headline}
+                as="h2"
+                className="mt-2 font-display text-4xl leading-[0.9] font-black tracking-tight text-ink uppercase [@media(max-width:1023px)_and_(min-height:760px)]:mt-3 [@media(max-width:1023px)_and_(min-height:760px)]:text-[54px] sm:mt-3 sm:text-6xl lg:text-7xl"
+              />
+              <p className="mt-2 text-sm leading-snug font-bold text-ink [@media(max-width:1023px)_and_(min-height:760px)]:mt-3.5 [@media(max-width:1023px)_and_(min-height:760px)]:text-base sm:mt-3 sm:text-base">
                 {panel.body}
               </p>
             </div>

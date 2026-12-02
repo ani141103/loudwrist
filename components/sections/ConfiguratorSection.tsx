@@ -8,6 +8,7 @@ import {
   STRAP_MATERIALS,
   WATCH_FACES,
 } from "@/lib/config";
+import { SectionBackdrop } from "@/components/ui/SectionBackdrop";
 import { useWatchStore } from "@/store/useWatchStore";
 
 const TABS = [
@@ -136,10 +137,7 @@ export function ConfiguratorSection() {
       aria-label="Configurator"
       className="relative h-svh w-full overflow-hidden"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 border-b-4 border-ink bg-configurator"
-      />
+      <SectionBackdrop sectionId="configurator" />
 
       <div className="relative z-20 flex h-full w-full flex-col lg:flex-row">
         {/* Watch stage drag zone: top 48% on mobile/portrait, left area on desktop */}
@@ -157,7 +155,7 @@ export function ConfiguratorSection() {
           style={{ touchAction: "pan-y" }}
           className="relative h-[48%] w-full shrink-0 cursor-grab select-none focus-visible:outline-4 focus-visible:outline-ink focus-visible:-outline-offset-4 active:cursor-grabbing lg:h-full lg:flex-1"
         >
-          <span className="pointer-events-none absolute bottom-2 left-3 border-2 border-ink bg-paper px-2 py-0.5 font-display text-xs font-extrabold tracking-wider uppercase shadow-[2px_2px_0_var(--ink)] sm:bottom-4 sm:left-5">
+          <span className="pointer-events-none absolute bottom-2 left-[max(1rem,env(safe-area-inset-left))] border-2 border-ink bg-paper px-2 py-0.5 font-display text-xs font-extrabold tracking-wider uppercase shadow-[2px_2px_0_var(--ink)] sm:bottom-4 sm:left-5">
             Drag to rotate
           </span>
         </div>
@@ -165,10 +163,10 @@ export function ConfiguratorSection() {
         {/* Configurator control panel: bottom 52% on mobile/portrait, right column on desktop */}
         <div
           data-configurator-panel
-          className="flex h-[52%] w-full min-h-0 flex-col border-t-4 border-ink bg-paper lg:h-full lg:w-[440px] lg:shrink-0 lg:border-t-0 lg:border-l-4 xl:w-[480px]"
+          className="flex h-[52%] w-full min-h-0 flex-col border-t-4 border-ink bg-paper pb-[env(safe-area-inset-bottom)] lg:h-full lg:w-[440px] lg:shrink-0 lg:border-t-0 lg:border-l-4 lg:pb-0 xl:w-[480px]"
         >
           {/* Always visible build summary & Reset View */}
-          <div className="flex shrink-0 flex-col gap-1 border-b-4 border-ink bg-story-1 px-3 py-1.5 sm:gap-2 sm:px-5 sm:py-3">
+          <div className="flex shrink-0 flex-col gap-1 border-b-4 border-ink bg-story-1 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-1.5 sm:gap-2 sm:px-5 sm:py-3">
             <div className="min-w-0">
               <p className="font-display text-lg leading-tight font-black tracking-tight uppercase sm:text-2xl">
                 {buildName}

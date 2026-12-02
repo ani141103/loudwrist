@@ -244,9 +244,9 @@ export const SECTION_POSES: Record<
       camera: { position: [0, 0.05, 6.8], fov: 36 },
     },
     mobile: {
-      position: [0, 0.04, 0],
+      position: [-0.04, 0.04, 0],
       rotation: [0, 0, 0],
-      scale: 0.48,
+      scale: 0.66,
       camera: { position: [0, 0.05, 8.6], fov: 38 },
     },
   },
@@ -548,6 +548,388 @@ export const SPEC_ROWS = [
   { label: "Starting price", value: `$${BASE_WATCH_PRICE}` },
 ] as const;
 
+export type BackdropVariant = "soft" | "hybrid" | "off";
+
+export const BACKDROP_VARIANT: BackdropVariant = "hybrid";
+export const HERO_BACKDROP_VARIANT: BackdropVariant = BACKDROP_VARIANT;
+
+export type BlobToken =
+  | "hero"
+  | "story-1"
+  | "paper"
+  | "story-3"
+  | "exploded"
+  | "configurator";
+
+export interface BackdropBlobConfig {
+  token: BlobToken;
+  drift: "a" | "b" | "c";
+  className: string;
+}
+
+export interface SectionBadgeConfig {
+  kind: "spin" | "sticker";
+  text: string;
+  bgClass: string;
+  positionClass: string;
+  tiltClass?: string;
+}
+
+export interface SectionBackdropConfig {
+  baseClass: string;
+  isDark?: boolean;
+  stageBounded?: "exploded" | "configurator-stage";
+  blobs: readonly BackdropBlobConfig[];
+  badge: SectionBadgeConfig;
+}
+
+export const SECTION_BACKDROPS: Record<SectionId, SectionBackdropConfig> = {
+  hero: {
+    baseClass: "bg-hero",
+    blobs: [
+      {
+        token: "exploded",
+        drift: "a",
+        className:
+          "-top-[10%] -right-[14%] w-[112vw] max-w-[780px] lg:-top-[6%] lg:right-[2%] lg:w-[54vw]",
+      },
+      {
+        token: "configurator",
+        drift: "b",
+        className:
+          "top-[14%] left-[8%] w-[98vw] max-w-[680px] lg:-bottom-[14%] lg:top-auto lg:left-auto lg:right-[14%] lg:w-[48vw]",
+      },
+      {
+        token: "story-1",
+        drift: "c",
+        className:
+          "-top-[8%] -left-[6%] w-[86vw] max-w-[580px] lg:left-[38%] lg:top-[22%] lg:w-[40vw]",
+      },
+    ],
+    badge: {
+      kind: "spin",
+      text: "DROP 01 · FICTIONAL CONCEPT · ",
+      bgClass: "bg-story-1",
+      positionClass:
+        "top-3 right-3 size-[72px] hidden [@media(min-width:380px)_and_(min-height:700px)]:block lg:block lg:size-20 xl:top-[7%] xl:right-[3%] xl:size-32",
+    },
+  },
+  "story-1": {
+    baseClass: "bg-story-1",
+    blobs: [
+      {
+        token: "story-3",
+        drift: "a",
+        className:
+          "-top-[12%] -left-[16%] w-[96vw] max-w-[680px] lg:top-[6%] lg:left-[6%] lg:w-[48vw]",
+      },
+      {
+        token: "exploded",
+        drift: "b",
+        className:
+          "top-[16%] -right-[12%] w-[88vw] max-w-[600px] lg:bottom-[4%] lg:top-auto lg:right-[18%] lg:w-[42vw]",
+      },
+      {
+        token: "paper",
+        drift: "c",
+        className:
+          "bottom-[10%] left-[6%] w-[84vw] max-w-[560px] lg:top-[18%] lg:left-[24%] lg:w-[38vw]",
+      },
+    ],
+    badge: {
+      kind: "spin",
+      text: "01 / SCREEN · LW-01 · ",
+      bgClass: "bg-hero",
+      positionClass: "hidden lg:block lg:top-6 lg:right-14 lg:size-24 xl:size-28",
+    },
+  },
+  "story-2": {
+    baseClass: "bg-story-2",
+    blobs: [
+      {
+        token: "exploded",
+        drift: "b",
+        className:
+          "-top-[10%] -right-[16%] w-[96vw] max-w-[680px] lg:top-[8%] lg:right-[8%] lg:w-[48vw]",
+      },
+      {
+        token: "story-3",
+        drift: "a",
+        className:
+          "top-[18%] -left-[12%] w-[88vw] max-w-[600px] lg:bottom-[8%] lg:top-auto lg:left-[18%] lg:w-[42vw]",
+      },
+      {
+        token: "configurator",
+        drift: "c",
+        className:
+          "-bottom-[12%] right-[10%] w-[80vw] max-w-[540px] lg:top-[22%] lg:right-[24%] lg:w-[38vw]",
+      },
+    ],
+    badge: {
+      kind: "spin",
+      text: "02 / CROWN · LW-01 · ",
+      bgClass: "bg-story-1",
+      positionClass: "hidden lg:block lg:top-6 lg:left-14 lg:size-24 xl:size-28",
+    },
+  },
+  "story-3": {
+    baseClass: "bg-story-3",
+    blobs: [
+      {
+        token: "story-1",
+        drift: "a",
+        className:
+          "-top-[10%] -left-[14%] w-[94vw] max-w-[660px] lg:top-[8%] lg:left-[8%] lg:w-[46vw]",
+      },
+      {
+        token: "paper",
+        drift: "c",
+        className:
+          "top-[16%] -right-[14%] w-[86vw] max-w-[580px] lg:bottom-[10%] lg:top-auto lg:right-[20%] lg:w-[40vw]",
+      },
+      {
+        token: "configurator",
+        drift: "b",
+        className:
+          "-bottom-[10%] left-[8%] w-[82vw] max-w-[540px] lg:top-[26%] lg:left-[26%] lg:w-[36vw]",
+      },
+    ],
+    badge: {
+      kind: "sticker",
+      text: "03 / STRAP",
+      bgClass: "bg-paper",
+      tiltClass: "-rotate-3",
+      positionClass: "hidden lg:inline-block lg:top-8 lg:right-14",
+    },
+  },
+  features: {
+    baseClass: "bg-configurator",
+    blobs: [
+      {
+        token: "exploded",
+        drift: "a",
+        className:
+          "-top-[10%] -right-[14%] w-[90vw] max-w-[640px] lg:top-[8%] lg:right-[2%] lg:w-[44vw]",
+      },
+      {
+        token: "story-1",
+        drift: "b",
+        className:
+          "top-[14%] left-[4%] w-[82vw] max-w-[560px] lg:bottom-[6%] lg:top-auto lg:right-[10%] lg:left-auto lg:w-[40vw]",
+      },
+      {
+        token: "story-3",
+        drift: "c",
+        className:
+          "-bottom-[8%] -right-[10%] w-[78vw] max-w-[520px] lg:top-[30%] lg:right-[20%] lg:w-[34vw]",
+      },
+    ],
+    badge: {
+      kind: "sticker",
+      text: `${WATCH_PART_COUNT} PARTS`,
+      bgClass: "bg-exploded",
+      tiltClass: "rotate-2",
+      positionClass: "hidden lg:inline-block lg:top-[7%] lg:right-[4%]",
+    },
+  },
+  exploded: {
+    baseClass: "bg-exploded",
+    stageBounded: "exploded",
+    blobs: [
+      {
+        token: "hero",
+        drift: "a",
+        className:
+          "-top-[14%] -left-[18%] w-[76vw] max-w-[520px] lg:-top-[16%] lg:-left-[10%] lg:w-[38vw]",
+      },
+      {
+        token: "configurator",
+        drift: "b",
+        className:
+          "-bottom-[16%] -right-[18%] w-[76vw] max-w-[520px] lg:-bottom-[16%] lg:-right-[8%] lg:w-[38vw]",
+      },
+    ],
+    badge: {
+      kind: "sticker",
+      text: "THE BUILD",
+      bgClass: "bg-story-1",
+      tiltClass: "-rotate-2",
+      positionClass: "hidden lg:inline-block lg:top-6 lg:left-[380px] xl:left-[440px]",
+    },
+  },
+  configurator: {
+    baseClass: "bg-configurator",
+    stageBounded: "configurator-stage",
+    blobs: [
+      {
+        token: "exploded",
+        drift: "a",
+        className:
+          "-top-[14%] -left-[12%] w-[84vw] max-w-[560px] lg:top-[4%] lg:left-[4%] lg:w-[42vw]",
+      },
+      {
+        token: "story-3",
+        drift: "b",
+        className:
+          "top-[8%] -right-[12%] w-[78vw] max-w-[520px] lg:bottom-[4%] lg:top-auto lg:left-[20%] lg:right-auto lg:w-[40vw]",
+      },
+      {
+        token: "story-1",
+        drift: "c",
+        className:
+          "-bottom-[10%] left-[12%] w-[72vw] max-w-[480px] lg:top-[22%] lg:left-[28%] lg:w-[34vw]",
+      },
+    ],
+    badge: {
+      kind: "sticker",
+      text: "YOUR BUILD",
+      bgClass: "bg-exploded",
+      tiltClass: "-rotate-2",
+      positionClass: "hidden lg:inline-block lg:top-5 lg:left-5",
+    },
+  },
+  specs: {
+    baseClass: "bg-story-3",
+    blobs: [
+      {
+        token: "story-1",
+        drift: "a",
+        className:
+          "-top-[10%] -left-[12%] w-[88vw] max-w-[600px] lg:top-[6%] lg:left-[2%] lg:w-[42vw]",
+      },
+      {
+        token: "exploded",
+        drift: "b",
+        className:
+          "top-[14%] -right-[14%] w-[80vw] max-w-[540px] lg:bottom-[8%] lg:top-auto lg:left-[8%] lg:right-auto lg:w-[38vw]",
+      },
+      {
+        token: "paper",
+        drift: "c",
+        className:
+          "bottom-[6%] left-[10%] w-[74vw] max-w-[500px] lg:top-[26%] lg:left-[18%] lg:w-[32vw]",
+      },
+    ],
+    badge: {
+      kind: "sticker",
+      text: "SPEC SHEET",
+      bgClass: "bg-story-1",
+      tiltClass: "-rotate-3",
+      positionClass: "hidden lg:inline-block lg:top-5 lg:left-5",
+    },
+  },
+  footer: {
+    baseClass: "bg-footer",
+    isDark: true,
+    blobs: [
+      {
+        token: "hero",
+        drift: "a",
+        className:
+          "-top-[14%] -right-[18%] w-[84vw] max-w-[560px] lg:-top-[10%] lg:-right-[6%] lg:w-[42vw]",
+      },
+      {
+        token: "configurator",
+        drift: "b",
+        className:
+          "-bottom-[16%] -right-[14%] w-[82vw] max-w-[540px] lg:-bottom-[16%] lg:right-[14%] lg:w-[38vw]",
+      },
+    ],
+    badge: {
+      kind: "sticker",
+      text: "FICTIONAL CONCEPT",
+      bgClass: "bg-exploded",
+      tiltClass: "rotate-2",
+      positionClass: "hidden lg:inline-block lg:top-8 lg:right-8",
+    },
+  },
+};
+
+export interface StagePoseBounds {
+  width: number;
+  height: number;
+  offsetX?: number;
+  offsetY?: number;
+}
+
+export const MOBILE_STAGE_BOUNDS: Partial<Record<SectionId, StagePoseBounds>> = {
+  hero: { width: 2.05, height: 3.18, offsetX: 0.02, offsetY: -0.26 },
+  "story-1": { width: 2.05, height: 3.12, offsetX: 0.03, offsetY: -0.26 },
+  "story-2": { width: 1.95, height: 3.12, offsetX: -0.44, offsetY: -0.3 },
+  "story-3": { width: 2.25, height: 2.98, offsetX: -0.18, offsetY: -0.5 },
+  features: { width: 2.05, height: 3.22, offsetX: -0.04, offsetY: -0.33 },
+  exploded: { width: 2.42, height: 4.05, offsetX: -0.01, offsetY: 0 },
+  configurator: { width: 2.18, height: 3.38, offsetX: 0.02, offsetY: -0.44 },
+  specs: { width: 1.85, height: 3.22, offsetX: -0.42, offsetY: -0.12 },
+  footer: { width: 2.0, height: 3.24, offsetX: -0.12, offsetY: -0.34 },
+};
+
+function getCaseFinishOption(id: CaseFinishId) {
+  return CASE_FINISHES.find((item) => item.id === id) ?? CASE_FINISHES[0];
+}
+
+function getStrapColorOption(id: StrapColorId) {
+  return STRAP_COLORS.find((item) => item.id === id) ?? STRAP_COLORS[0];
+}
+
+function createHeroPreset(
+  id: string,
+  caseFinish: CaseFinishId,
+  strapColor: StrapColorId,
+  isDefault = false,
+) {
+  const finish = getCaseFinishOption(caseFinish);
+  const strap = getStrapColorOption(strapColor);
+  return {
+    id,
+    caseFinish,
+    strapColor,
+    isDefault,
+    caseSwatch: finish.swatch,
+    strapSwatch: strap.swatch,
+    ariaLabel: `${isDefault ? "Default — " : ""}${finish.label} case, ${strap.label} strap`,
+  };
+}
+
+export const HERO_COLOR_PRESETS = [
+  createHeroPreset("default", "gunmetal", "charcoal", true),
+  createHeroPreset("acid-volt", "acidLime", "volt"),
+  createHeroPreset("matte-cobalt", "matteBlack", "cobalt"),
+  createHeroPreset("chrome-crimson", "chrome", "crimson"),
+  createHeroPreset("orange-chalk", "hotOrange", "chalk"),
+] as const;
+
+export const HERO_FLOATING_STICKERS = [
+  {
+    id: "finishes",
+    text: `${CASE_FINISHES.length} FINISHES`,
+    bgClass: "bg-story-1",
+    positionClass: "top-4 left-3 lg:top-[15%] lg:left-[38%]",
+    tiltClass: "-rotate-3",
+    delayMs: 140,
+    desktopOnly: false,
+  },
+  {
+    id: "straps",
+    text: `${STRAP_COLORS.length} STRAPS`,
+    bgClass: "bg-paper",
+    positionClass:
+      "top-[148px] left-3 lg:hidden xl:inline-block xl:top-[30%] xl:left-auto xl:right-[3%]",
+    tiltClass: "rotate-3",
+    delayMs: 260,
+    desktopOnly: false,
+  },
+  {
+    id: "faces",
+    text: `${WATCH_FACES.length} FACES`,
+    bgClass: "bg-exploded",
+    positionClass: "xl:bottom-[15%] xl:right-[4%]",
+    tiltClass: "-rotate-2",
+    delayMs: 380,
+    desktopOnly: true,
+  },
+] as const;
+
 export interface StageRect {
   left: number;
   top: number;
@@ -560,7 +942,7 @@ export interface StagePose {
   scale: number;
 }
 
-const WATCH_BOUNDS = {
+const WATCH_BOUNDS: StagePoseBounds = {
   width: 2.55,
   height: 3.85,
 };
@@ -572,6 +954,8 @@ export function computeStagePose(
   isDesktop: boolean,
   padding = 0.86,
   maxScale = 1,
+  bounds: StagePoseBounds = WATCH_BOUNDS,
+  cameraOverride?: { position: [number, number, number]; fov: number },
 ): StagePose {
   if (
     !stageRect ||
@@ -590,7 +974,8 @@ export function computeStagePose(
   }
 
   const aspect = viewportWidth / viewportHeight;
-  const cameraPose = isDesktop ? CAMERA_POSES.desktop : CAMERA_POSES.mobile;
+  const cameraPose =
+    cameraOverride ?? (isDesktop ? CAMERA_POSES.desktop : CAMERA_POSES.mobile);
   const worldH =
     2 * cameraPose.position[2] * Math.tan((cameraPose.fov * Math.PI) / 360);
   const worldW = worldH * aspect;
@@ -598,19 +983,22 @@ export function computeStagePose(
   const centerX = stageRect.left + stageRect.width / 2;
   const centerY = stageRect.top + stageRect.height / 2;
 
-  const offsetX = (centerX / viewportWidth - 0.5) * worldW;
-  const offsetY =
-    cameraPose.position[1] + (0.5 - centerY / viewportHeight) * worldH;
-
   const stageWorldW = (stageRect.width / viewportWidth) * worldW;
   const stageWorldH = (stageRect.height / viewportHeight) * worldH;
 
   const rawScale = Math.min(
     maxScale,
-    (stageWorldW * padding) / WATCH_BOUNDS.width,
-    (stageWorldH * padding) / WATCH_BOUNDS.height,
+    (stageWorldW * padding) / bounds.width,
+    (stageWorldH * padding) / bounds.height,
   );
   const scale = Math.max(0.32, Math.min(maxScale, rawScale));
+
+  const offsetX =
+    (centerX / viewportWidth - 0.5) * worldW + (bounds.offsetX ?? 0) * scale;
+  const offsetY =
+    cameraPose.position[1] +
+    (0.5 - centerY / viewportHeight) * worldH +
+    (bounds.offsetY ?? 0) * scale;
 
   return {
     position: [offsetX, offsetY, 0],

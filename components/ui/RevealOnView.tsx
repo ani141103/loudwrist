@@ -1,41 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { observeRevealOnce } from "@/lib/revealObserver";
 
-function useRevealObserver<T extends HTMLElement>() {
+function useSharedReveal<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
   const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const id = window.requestAnimationFrame(() => setRevealed(true));
-      return () => window.cancelAnimationFrame(id);
-    }
-
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight && rect.bottom > 0) {
-      const id = window.requestAnimationFrame(() => setRevealed(true));
-      return () => window.cancelAnimationFrame(id);
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setRevealed(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      { threshold: 0.08 },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
+    return observeRevealOnce(el, () => setRevealed(true));
   }, []);
 
   return { ref, revealed };
@@ -52,7 +27,7 @@ export function RevealOnView({
   className = "",
   delayMs = 0,
 }: RevealProps) {
-  const { ref, revealed } = useRevealObserver<HTMLDivElement>();
+  const { ref, revealed } = useSharedReveal<HTMLDivElement>();
 
   return (
     <div
@@ -72,7 +47,7 @@ export function RevealTableRow({
   className = "",
   delayMs = 0,
 }: RevealProps) {
-  const { ref, revealed } = useRevealObserver<HTMLTableRowElement>();
+  const { ref, revealed } = useSharedReveal<HTMLTableRowElement>();
 
   return (
     <tr

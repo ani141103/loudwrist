@@ -50,8 +50,224 @@ body {
   animation: lw-marquee 22s linear infinite;
 }
 
+/* Shared section backdrops, blobs, tiled grain & headline reveals */
+@keyframes lw-backdrop-drift-a {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-4%, 5%, 0) scale(1.06);
+  }
+}
+
+@keyframes lw-backdrop-drift-b {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(5%, -4%, 0) scale(1.05);
+  }
+}
+
+@keyframes lw-backdrop-drift-c {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-3%, -5%, 0) scale(1.04);
+  }
+}
+
+@keyframes lw-backdrop-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes lw-headline-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0.22em, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes lw-hero-sticker-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+/* Layer budget: only active & neighbour sections display blobs; only active section animates & holds will-change */
+.lw-backdrop-layer-blobs {
+  display: none;
+  opacity: 0.36;
+}
+
+.lw-backdrop-dark .lw-backdrop-layer-blobs {
+  opacity: 0.11;
+}
+
+[data-backdrop-near="true"] .lw-backdrop-layer-blobs,
+[data-backdrop-near="true"] .lw-backdrop-layer-hybrid {
+  display: block;
+}
+
+.lw-backdrop-layer-hybrid {
+  display: none;
+}
+
+[data-backdrop="soft"] .lw-backdrop-layer-blobs {
+  opacity: 0.68;
+}
+
+[data-backdrop="soft"] .lw-backdrop-dark .lw-backdrop-layer-blobs {
+  opacity: 0.16;
+}
+
+[data-backdrop="off"] .lw-backdrop-layer-blobs,
+[data-backdrop="off"] .lw-backdrop-layer-hybrid,
+[data-backdrop="soft"] .lw-backdrop-layer-hybrid {
+  display: none;
+}
+
+.lw-backdrop-blob {
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+  contain: paint;
+  animation-play-state: paused;
+}
+
+.lw-backdrop-drift-a {
+  animation: lw-backdrop-drift-a 22s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.lw-backdrop-drift-b {
+  animation: lw-backdrop-drift-b 26s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.lw-backdrop-drift-c {
+  animation: lw-backdrop-drift-c 30s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.lw-backdrop-spin {
+  contain: layout style paint;
+  animation: lw-backdrop-spin 24s linear infinite;
+  animation-play-state: paused;
+}
+
+[data-backdrop-active="true"] .lw-backdrop-blob {
+  will-change: transform;
+  animation-play-state: running;
+}
+
+[data-backdrop-active="true"] .lw-backdrop-spin {
+  will-change: transform;
+  animation-play-state: running;
+}
+
+.lw-blob-hero {
+  background: radial-gradient(
+    closest-side at 50% 50%,
+    var(--bg-hero) 0%,
+    transparent 100%
+  );
+}
+
+.lw-blob-story-1 {
+  background: radial-gradient(
+    closest-side at 50% 50%,
+    var(--bg-story-1) 0%,
+    transparent 100%
+  );
+}
+
+.lw-blob-paper {
+  background: radial-gradient(
+    closest-side at 50% 50%,
+    var(--paper) 0%,
+    transparent 100%
+  );
+}
+
+.lw-blob-story-3 {
+  background: radial-gradient(
+    closest-side at 50% 50%,
+    var(--bg-story-3) 0%,
+    transparent 100%
+  );
+}
+
+.lw-blob-exploded {
+  background: radial-gradient(
+    closest-side at 50% 50%,
+    var(--bg-exploded) 0%,
+    transparent 100%
+  );
+}
+
+.lw-blob-configurator {
+  background: radial-gradient(
+    closest-side at 50% 50%,
+    var(--bg-configurator) 0%,
+    transparent 100%
+  );
+}
+
+.lw-backdrop-grain {
+  background-image: url("/grain-dark.png");
+  background-repeat: repeat;
+  background-size: 18px 18px;
+}
+
+.lw-backdrop-dark .lw-backdrop-grain {
+  background-image: url("/grain-light.png");
+  background-repeat: repeat;
+  background-size: 18px 18px;
+}
+
+/* Headlines & floating stickers stay visible without JS; animate once triggered */
+.lw-headline-part,
+.lw-hero-sticker {
+  opacity: 1;
+  transform: none;
+}
+
+html[data-ready="true"] [data-headline-revealed="true"] .lw-headline-part {
+  animation: lw-headline-rise 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-ready="true"] .lw-hero-sticker {
+  animation: lw-hero-sticker-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lw-marquee-track {
+  .lw-marquee-track,
+  .lw-backdrop-drift-a,
+  .lw-backdrop-drift-b,
+  .lw-backdrop-drift-c,
+  .lw-backdrop-spin,
+  [data-backdrop-active="true"] .lw-backdrop-blob,
+  [data-backdrop-active="true"] .lw-backdrop-spin,
+  html[data-ready="true"] [data-headline-revealed="true"] .lw-headline-part,
+  html[data-ready="true"] .lw-hero-sticker {
+    animation: none;
     animation-play-state: paused;
+    opacity: 1;
+    transform: none;
   }
 }

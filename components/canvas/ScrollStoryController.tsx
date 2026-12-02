@@ -8,9 +8,12 @@ import {
   EXPLODED_LABELS,
   EXPLODED_SECTION_HEIGHT_SVH,
   getSectionIndex,
+  MOBILE_STAGE_BOUNDS,
   SECTION_IDS,
   SECTION_POSES,
   type ExplodedLabelId,
+  type SectionId,
+  type StagePose,
   type StageRect,
 } from "@/lib/config";
 import { scrollStoryRef } from "@/lib/scrollState";
@@ -71,6 +74,7 @@ export function ScrollStoryController() {
     let lastActiveIndex = -1;
     let sectionTops: number[] = [];
     let sectionHeights: number[] = [];
+    let viewportWidth = window.innerWidth;
     let viewportHeight = window.innerHeight;
     let specsOverflowPx = 0;
     let specsWorldPerPx = 0;
@@ -83,14 +87,27 @@ export function ScrollStoryController() {
     const footerIdx = getSectionIndex("footer");
 
     const sectionEls = SECTION_IDS.map((id) => document.getElementById(id));
+    const heroEl = sectionEls[heroIdx];
+    const storyEls = (["story-1", "story-2", "story-3"] as const).map(
+      (id) => sectionEls[getSectionIndex(id)],
+    );
     const featuresEl = sectionEls[featuresIdx];
     const explodedEl = sectionEls[explodedIdx];
     const configuratorEl = sectionEls[configuratorIdx];
     const specsEl = sectionEls[specsIdx];
     const footerEl = sectionEls[footerIdx];
 
+    const heroStageEl =
+      heroEl?.querySelector<HTMLElement>("[data-hero-stage]") ?? null;
+    const storyStageEls = storyEls.map(
+      (el) => el?.querySelector<HTMLElement>("[data-story-stage]") ?? null,
+    );
     const featuresStageEl =
       featuresEl?.querySelector<HTMLElement>("[data-features-stage]") ?? null;
+    const explodedStickyEl =
+      explodedEl?.querySelector<HTMLElement>("[data-exploded-sticky]") ?? null;
+    const explodedStageEl =
+      explodedEl?.querySelector<HTMLElement>("[data-exploded-stage]") ?? null;
     const configuratorStageEl =
       configuratorEl?.querySelector<HTMLElement>("[data-configurator-stage]") ??
       null;
@@ -101,6 +118,29 @@ export function ScrollStoryController() {
       specsEl?.querySelector<HTMLElement>("[data-specs-stage]") ?? null;
     const footerStageEl =
       footerEl?.querySelector<HTMLElement>("[data-footer-stage]") ?? null;
+
+    const syncBackdropAttributes = (activeIdx: number) => {
+      for (let i = 0; i < sectionEls.length; i++) {
+        const el = sectionEls[i];
+        if (!el) continue;
+        const isActive = i === activeIdx;
+        const isNear = Math.abs(i - activeIdx) <= 1;
+        if (isActive) {
+          if (el.getAttribute("data-backdrop-active") !== "true") {
+            el.setAttribute("data-backdrop-active", "true");
+          }
+        } else if (el.hasAttribute("data-backdrop-active")) {
+          el.removeAttribute("data-backdrop-active");
+        }
+        if (isNear) {
+          if (el.getAttribute("data-backdrop-near") !== "true") {
+            el.setAttribute("data-backdrop-near", "true");
+          }
+        } else if (el.hasAttribute("data-backdrop-near")) {
+          el.removeAttribute("data-backdrop-near");
+        }
+      }
+    };
 
     const copyEls = sectionEls.map((el, index) =>
       index === configuratorIdx
@@ -178,6 +218,7 @@ export function ScrollStoryController() {
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
+      viewportWidth = vw;
       viewportHeight = vh;
       const isDesktop = vw >= 1024;
       scrollStoryRef.current.isDesktop = isDesktop;
@@ -189,8 +230,10 @@ export function ScrollStoryController() {
           vw,
           vh,
           isDesktop,
-          0.84,
-          isDesktop ? 0.76 : 0.44,
+          isDesktop ? 0.84 : 0.74,
+          isDesktop ? 0.76 : 1,
+          isDesktop ? undefined : MOBILE_STAGE_BOUNDS.features,
+          isDesktop ? undefined : SECTION_POSES.features.mobile.camera,
         );
       }
 
@@ -201,8 +244,10 @@ export function ScrollStoryController() {
           vw,
           vh,
           isDesktop,
-          0.86,
+          isDesktop ? 0.86 : 0.75,
           1,
+          isDesktop ? undefined : MOBILE_STAGE_BOUNDS.configurator,
+          isDesktop ? undefined : SECTION_POSES.configurator.mobile.camera,
         );
       }
 
@@ -213,8 +258,10 @@ export function ScrollStoryController() {
           vw,
           vh,
           isDesktop,
-          0.84,
-          isDesktop ? 0.82 : 0.4,
+          isDesktop ? 0.84 : 0.74,
+          isDesktop ? 0.82 : 1,
+          isDesktop ? undefined : MOBILE_STAGE_BOUNDS.specs,
+          isDesktop ? undefined : SECTION_POSES.specs.mobile.camera,
         );
       }
 
@@ -238,8 +285,65 @@ export function ScrollStoryController() {
           vh,
           isDesktop,
           0.74,
-          isDesktop ? 0.44 : 0.36,
+          isDesktop ? 0.44 : 1,
+          isDesktop ? undefined : MOBILE_STAGE_BOUNDS.footer,
+          isDesktop ? undefined : SECTION_POSES.footer.mobile.camera,
         );
+      }
+
+      if (isDesktop) {
+        scrollStoryRef.current.mobilePoses = {};
+      } else {
+        const nextMobilePoses: Partial<Record<SectionId, StagePose>> = {};
+
+        const heroRect = measureChildRect(heroEl, heroStageEl);
+        if (heroRect) {
+          nextMobilePoses.hero = computeStagePose(
+            heroRect,
+            vw,
+            vh,
+            false,
+            0.8,
+            1,
+            MOBILE_STAGE_BOUNDS.hero,
+            SECTION_POSES.hero.mobile.camera,
+          );
+        }
+
+        const storyIds = ["story-1", "story-2", "story-3"] as const;
+        const storyPaddings = [0.77, 0.72, 0.72] as const;
+        for (let s = 0; s < storyIds.length; s++) {
+          const sId = storyIds[s];
+          const sRect = measureChildRect(storyEls[s], storyStageEls[s]);
+          if (sRect) {
+            nextMobilePoses[sId] = computeStagePose(
+              sRect,
+              vw,
+              vh,
+              false,
+              storyPaddings[s],
+              1,
+              MOBILE_STAGE_BOUNDS[sId],
+              SECTION_POSES[sId].mobile.camera,
+            );
+          }
+        }
+
+        const expRect = measureChildRect(explodedStickyEl, explodedStageEl);
+        if (expRect) {
+          nextMobilePoses.exploded = computeStagePose(
+            expRect,
+            vw,
+            vh,
+            false,
+            0.62,
+            1,
+            MOBILE_STAGE_BOUNDS.exploded,
+            SECTION_POSES.exploded.mobile.camera,
+          );
+        }
+
+        scrollStoryRef.current.mobilePoses = nextMobilePoses;
       }
 
       cacheExplodedOverlay();
@@ -336,6 +440,7 @@ export function ScrollStoryController() {
         ) {
           useWatchStore.getState().resetView();
         }
+        syncBackdropAttributes(activeIndex);
         lastActiveIndex = activeIndex;
       }
 
@@ -343,6 +448,10 @@ export function ScrollStoryController() {
       scrollStoryRef.current.targetExploded = targetExploded;
       scrollStoryRef.current.specsScrollWorldY = specsScrollWorldY;
       scrollStoryRef.current.activeIndex = activeIndex;
+      if (activeIndex !== heroIdx || targetProgress >= heroIdx + 0.48) {
+        scrollStoryRef.current.heroPointer.x = 0;
+        scrollStoryRef.current.heroPointer.y = 0;
+      }
 
       // Sticky overlay position in viewport CSS pixels without layout reads
       const overlay = scrollStoryRef.current.explodedOverlay;
@@ -440,6 +549,42 @@ export function ScrollStoryController() {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     mediaQuery.addEventListener("change", syncFromScroll);
 
+    const finePointerQuery = window.matchMedia("(pointer: fine)");
+    const resetHeroPointer = () => {
+      scrollStoryRef.current.heroPointer.x = 0;
+      scrollStoryRef.current.heroPointer.y = 0;
+    };
+    const handleWindowPointerMove = (event: PointerEvent) => {
+      if (
+        event.pointerType !== "mouse" ||
+        !finePointerQuery.matches ||
+        mediaQuery.matches ||
+        !scrollStoryRef.current.isDesktop ||
+        scrollStoryRef.current.activeIndex !== heroIdx ||
+        scrollStoryRef.current.targetProgress >= heroIdx + 0.48
+      ) {
+        return;
+      }
+      const vw = Math.max(viewportWidth, 1);
+      const vh = Math.max(viewportHeight, 1);
+      scrollStoryRef.current.heroPointer.x = clamp(
+        (event.clientX / vw) * 2 - 1,
+        -1,
+        1,
+      );
+      scrollStoryRef.current.heroPointer.y = clamp(
+        (event.clientY / vh) * 2 - 1,
+        -1,
+        1,
+      );
+    };
+
+    window.addEventListener("pointermove", handleWindowPointerMove, {
+      passive: true,
+    });
+    window.addEventListener("blur", resetHeroPointer);
+    document.documentElement.addEventListener("mouseleave", resetHeroPointer);
+
     if ("fonts" in document) {
       document.fonts.ready.then(() => {
         if (!disposed) {
@@ -453,11 +598,24 @@ export function ScrollStoryController() {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("hashchange", handleRefresh);
       mediaQuery.removeEventListener("change", syncFromScroll);
+      window.removeEventListener("pointermove", handleWindowPointerMove);
+      window.removeEventListener("blur", resetHeroPointer);
+      document.documentElement.removeEventListener(
+        "mouseleave",
+        resetHeroPointer,
+      );
+      resetHeroPointer();
       ctx.revert();
       for (const copyEl of copyEls) {
         if (copyEl) {
           copyEl.style.opacity = "";
           copyEl.style.pointerEvents = "";
+        }
+      }
+      for (const el of sectionEls) {
+        if (el) {
+          el.removeAttribute("data-backdrop-active");
+          el.removeAttribute("data-backdrop-near");
         }
       }
       if (configuratorPanelEl) {

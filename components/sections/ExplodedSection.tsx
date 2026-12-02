@@ -3,6 +3,8 @@ import {
   EXPLODED_SECTION_HEIGHT_SVH,
   type ExplodedLabelId,
 } from "@/lib/config";
+import { AnimatedHeadline } from "@/components/ui/AnimatedHeadline";
+import { SectionBackdrop } from "@/components/ui/SectionBackdrop";
 
 const LABEL_POSITION_CLASSES: Record<ExplodedLabelId, string> = {
   glass: "left-4 top-[92px] lg:left-[8%] lg:top-[124px]",
@@ -37,26 +39,36 @@ export function ExplodedSection() {
         className="pointer-events-none absolute inset-0 z-0 border-b-4 border-ink bg-exploded"
       />
 
-      {/* Sticky bright backdrop card behind the 3D watch for strong contrast */}
+      {/* Sticky backdrop & bright card behind the 3D watch for strong contrast */}
       <div
+        data-exploded-sticky
         aria-hidden="true"
         className="pointer-events-none sticky top-0 z-0 h-svh w-full overflow-hidden"
       >
-        <div className="absolute inset-x-3 top-[78px] bottom-[68px] border-4 border-ink bg-paper shadow-[6px_6px_0_var(--ink)] lg:inset-x-8 lg:top-[108px] lg:bottom-8" />
+        <SectionBackdrop sectionId="exploded" borderClassName="" />
+        <div
+          data-exploded-stage
+          className="absolute right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] top-[82px] bottom-[68px] border-4 border-ink bg-paper shadow-[6px_6px_0_var(--ink)] lg:inset-x-8 lg:top-[108px] lg:bottom-8"
+        />
       </div>
 
       {/* Sticky foreground copy & leader-line label overlay in front of the Canvas */}
       <div className="pointer-events-none sticky top-0 z-20 -mt-[100svh] h-svh w-full overflow-hidden">
         <div data-story-copy className="relative h-full w-full">
           {/* Top header */}
-          <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-3 lg:inset-x-8 lg:top-5">
-            <div className="border-4 border-ink bg-paper px-3 py-2 shadow-[4px_4px_0_var(--ink)] lg:px-4 lg:py-2.5">
+          <div className="absolute right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] top-3 flex items-start justify-between gap-3 lg:inset-x-8 lg:top-5">
+            <div
+              data-exploded-header
+              className="border-4 border-ink bg-paper px-3 py-2 shadow-[4px_4px_0_var(--ink)] lg:px-4 lg:py-2.5"
+            >
               <span className="inline-block border-2 border-ink bg-hero px-2 py-0.5 font-display text-[11px] font-black tracking-widest text-ink uppercase sm:text-xs">
                 04 / THE BUILD
               </span>
-              <h2 className="mt-1 font-display text-3xl leading-[0.88] font-black tracking-tight text-ink uppercase sm:text-5xl">
-                STACKED CLEAN.
-              </h2>
+              <AnimatedHeadline
+                text="STACKED CLEAN."
+                as="h2"
+                className="mt-1 font-display text-3xl leading-[0.88] font-black tracking-tight text-ink uppercase sm:text-5xl"
+              />
             </div>
 
             <div className="hidden max-w-sm border-4 border-ink bg-ink px-4 py-2.5 text-paper shadow-[4px_4px_0_var(--paper)] lg:block">
@@ -71,7 +83,7 @@ export function ExplodedSection() {
           </div>
 
           {/* Mobile compact bottom summary */}
-          <div className="absolute inset-x-3 bottom-3 border-4 border-ink bg-ink px-3 py-2 text-paper shadow-[4px_4px_0_var(--paper)] lg:hidden">
+          <div className="absolute right-[max(1rem,env(safe-area-inset-right))] left-[max(1rem,env(safe-area-inset-left))] bottom-3 border-4 border-ink bg-ink px-3 py-2 text-paper shadow-[4px_4px_0_var(--paper)] lg:hidden">
             <p className="font-display text-base leading-tight font-black tracking-wide uppercase">
               Ten separate parts — crystal to backplate.
             </p>

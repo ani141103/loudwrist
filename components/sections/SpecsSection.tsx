@@ -1,7 +1,9 @@
 "use client";
 
 import { SPEC_ROWS } from "@/lib/config";
+import { AnimatedHeadline } from "@/components/ui/AnimatedHeadline";
 import { RevealTableRow } from "@/components/ui/RevealOnView";
+import { SectionBackdrop } from "@/components/ui/SectionBackdrop";
 import { SectionMarquee } from "@/components/ui/SectionMarquee";
 
 export function SpecsSection() {
@@ -23,32 +25,31 @@ export function SpecsSection() {
       aria-label="Specifications"
       className="relative min-h-svh w-full overflow-hidden lg:h-svh"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 border-b-4 border-ink bg-story-3"
-      />
+      <SectionBackdrop sectionId="specs" />
 
-      <div className="relative z-20 flex h-full w-full flex-col px-3 pt-2 pb-12 sm:px-6 lg:flex-row lg:items-center lg:gap-8 lg:px-12 lg:pt-5 lg:pb-12">
+      <div className="relative z-20 flex h-full w-full flex-col justify-center gap-2 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(2.75rem,calc(env(safe-area-inset-bottom)+2.25rem))] sm:px-6 lg:flex-row lg:items-center lg:gap-8 lg:px-12 lg:pt-5 lg:pb-12">
         {/* Side-view watch stage: top band on mobile, left column on desktop */}
         <div
           data-specs-stage
           aria-hidden="true"
-          className="order-1 h-[164px] w-full shrink-0 sm:h-[184px] lg:h-[78%] lg:w-[34%]"
+          className="order-1 h-[28svh] w-full shrink-0 lg:h-[78%] lg:w-[34%]"
         />
 
         {/* Spec table content */}
         <div
           data-story-copy
-          className="order-2 flex min-h-0 flex-1 flex-col justify-center lg:w-[64%]"
+          className="order-2 flex flex-col justify-center lg:min-h-0 lg:flex-1 lg:w-[64%]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span className="inline-block border-2 border-ink bg-hero px-2 py-0.5 font-display text-[11px] font-black tracking-widest text-ink uppercase sm:text-xs">
                 SPEC SHEET // NUMBERS
               </span>
-              <h2 className="mt-1 font-display text-3xl leading-[0.88] font-black tracking-tight text-ink uppercase sm:text-5xl xl:text-6xl">
-                LW-01 SPEC SHEET
-              </h2>
+              <AnimatedHeadline
+                text="LW-01 SPEC SHEET"
+                as="h2"
+                className="mt-1 font-display text-3xl leading-[0.88] font-black tracking-tight text-ink uppercase sm:text-5xl xl:text-6xl"
+              />
             </div>
 
             <p className="border-2 border-ink bg-exploded px-2.5 py-1 font-display text-xs font-black tracking-wider text-ink uppercase shadow-[3px_3px_0_var(--ink)] -rotate-1 sm:text-sm">

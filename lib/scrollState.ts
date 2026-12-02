@@ -1,4 +1,4 @@
-import type { ExplodedLabelId, StagePose } from "@/lib/config";
+import type { ExplodedLabelId, SectionId, StagePose } from "@/lib/config";
 
 export interface LabelEndpoint {
   x: number;
@@ -18,12 +18,14 @@ export interface ScrollStoryState {
   targetProgress: number;
   targetExploded: number;
   specsScrollWorldY: number;
+  heroPointer: { x: number; y: number };
   activeIndex: number;
   isDesktop: boolean;
   featuresPose: StagePose | null;
   configuratorPose: StagePose | null;
   specsPose: StagePose | null;
   footerPose: StagePose | null;
+  mobilePoses: Partial<Record<SectionId, StagePose>>;
   explodedOverlay: ExplodedDomHandles;
 }
 
@@ -32,12 +34,14 @@ export const scrollStoryRef: { current: ScrollStoryState } = {
     targetProgress: 0,
     targetExploded: 0,
     specsScrollWorldY: 0,
+    heroPointer: { x: 0, y: 0 },
     activeIndex: 0,
     isDesktop: true,
     featuresPose: null,
     configuratorPose: null,
     specsPose: null,
     footerPose: null,
+    mobilePoses: {},
     explodedOverlay: {
       overlayEl: null,
       lineEls: {},

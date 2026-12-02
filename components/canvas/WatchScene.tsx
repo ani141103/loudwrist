@@ -40,6 +40,8 @@ function getReducedMotionServerSnapshot() {
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 const HOLD_RATIO = 0.12;
+const MAX_HERO_TILT_RAD = (6 * Math.PI) / 180;
+const HERO_INDEX = getSectionIndex("hero");
 const EXPLODED_INDEX = getSectionIndex("exploded");
 const CONFIGURATOR_INDEX = getSectionIndex("configurator");
 const SECTION_SHADOW_ALPHA: Record<SectionId, number> = {
@@ -69,6 +71,8 @@ function smoothstep01(edge0: number, edge1: number, x: number): number {
 }
 
 interface StagePosesMap {
+  isDesktop: boolean;
+  mobilePoses: Partial<Record<SectionId, StagePose>>;
   featuresPose: StagePose | null;
   configuratorPose: StagePose | null;
   specsPose: StagePose | null;
@@ -79,7 +83,11 @@ function getStagePoseForIndex(
   index: number,
   stages: StagePosesMap,
 ): StagePose | null {
-  switch (SECTION_IDS[index]) {
+  const id = SECTION_IDS[index];
+  if (!stages.isDesktop && stages.mobilePoses[id]) {
+    return stages.mobilePoses[id] ?? null;
+  }
+  switch (id) {
     case "features":
       return stages.featuresPose;
     case "configurator":
@@ -177,6 +185,8 @@ export function WatchScene() {
   const smoothedProgressRef = useRef(0);
   const smoothedExplodedRef = useRef(0);
   const smoothedDragYawRef = useRef(0);
+  const smoothedTiltXRef = useRef(0);
+  const smoothedTiltYRef = useRef(0);
   const floatClockRef = useRef(0);
   const initializedRef = useRef(false);
   const lastExplodedAppliedRef = useRef(-1);
@@ -187,9 +197,11 @@ export function WatchScene() {
     eulerA: new THREE.Euler(),
     eulerB: new THREE.Euler(),
     explodedEuler: new THREE.Euler(),
+    tiltEuler: new THREE.Euler(),
     quatA: new THREE.Quaternion(),
     quatB: new THREE.Quaternion(),
     explodedQuat: new THREE.Quaternion(),
+    tiltQuat: new THREE.Quaternion(),
     targetQuat: new THREE.Quaternion(),
     dragQuat: new THREE.Quaternion(),
     projVec: new THREE.Vector3(),
@@ -231,9 +243,11 @@ export function WatchScene() {
       eulerA,
       eulerB,
       explodedEuler,
+      tiltEuler,
       quatA,
       quatB,
       explodedQuat,
+      tiltQuat,
       targetQuat,
       dragQuat,
       projVec,
@@ -243,6 +257,7 @@ export function WatchScene() {
       targetProgress,
       targetExploded,
       specsScrollWorldY,
+      heroPointer,
       activeIndex,
       isDesktop,
       explodedOverlay,
@@ -263,6 +278,8 @@ export function WatchScene() {
       currentExploded = activeIndex === EXPLODED_INDEX ? 1 : 0;
       smoothedExplodedRef.current = currentExploded;
       smoothedDragYawRef.current = targetDragYaw;
+      smoothedTiltXRef.current = 0;
+      smoothedTiltYRef.current = 0;
       labelOpacity = currentExploded;
 
       const base = SECTION_POSES[SECTION_IDS[activeIndex]][breakpointKey];
@@ -271,8 +288,15 @@ export function WatchScene() {
         getPosePositionY(activeIndex, base, scrollState) + specsScrollWorldY,
         getPosePositionZ(activeIndex, base, scrollState),
       );
+      const reducedBaseScale = getPoseScale(activeIndex, base, scrollState);
       stageGroup.scale.setScalar(
-        getPoseScale(activeIndex, base, scrollState),
+        !isDesktop && currentExploded > 0.0001
+          ? THREE.MathUtils.lerp(
+              reducedBaseScale,
+              Math.min(reducedBaseScale, 0.46),
+              currentExploded,
+            )
+          : reducedBaseScale,
       );
 
       floatGroup.position.set(0, 0, 0);
@@ -312,10 +336,26 @@ export function WatchScene() {
       }
     } else {
       const dt = Math.min(delta, 0.05);
+      const heroTiltWeight =
+        isDesktop &&
+        targetProgress < HERO_INDEX + 0.48 &&
+        smoothedProgressRef.current < HERO_INDEX + 0.28
+          ? 1 -
+            smoothstep01(
+              0.04,
+              0.28,
+              Math.max(0, smoothedProgressRef.current - HERO_INDEX),
+            )
+          : 0;
+      const targetTiltX = heroPointer.y * MAX_HERO_TILT_RAD * heroTiltWeight;
+      const targetTiltY = heroPointer.x * MAX_HERO_TILT_RAD * heroTiltWeight;
+
       if (!initializedRef.current) {
         smoothedProgressRef.current = targetProgress;
         smoothedExplodedRef.current = targetExploded;
         smoothedDragYawRef.current = targetDragYaw;
+        smoothedTiltXRef.current = targetTiltX;
+        smoothedTiltYRef.current = targetTiltY;
         initializedRef.current = true;
       } else {
         smoothedProgressRef.current = THREE.MathUtils.damp(
@@ -334,6 +374,18 @@ export function WatchScene() {
           smoothedDragYawRef.current,
           targetDragYaw,
           12,
+          dt,
+        );
+        smoothedTiltXRef.current = THREE.MathUtils.damp(
+          smoothedTiltXRef.current,
+          targetTiltX,
+          8,
+          dt,
+        );
+        smoothedTiltYRef.current = THREE.MathUtils.damp(
+          smoothedTiltYRef.current,
+          targetTiltY,
+          8,
           dt,
         );
       }
@@ -373,12 +425,19 @@ export function WatchScene() {
           t,
         ),
       );
+      const interpolatedScale = THREE.MathUtils.lerp(
+        getPoseScale(idxA, poseA, scrollState),
+        getPoseScale(idxB, poseB, scrollState),
+        t,
+      );
       stageGroup.scale.setScalar(
-        THREE.MathUtils.lerp(
-          getPoseScale(idxA, poseA, scrollState),
-          getPoseScale(idxB, poseB, scrollState),
-          t,
-        ),
+        !isDesktop && currentExploded > 0.0001
+          ? THREE.MathUtils.lerp(
+              interpolatedScale,
+              Math.min(interpolatedScale, 0.46),
+              currentExploded,
+            )
+          : interpolatedScale,
       );
 
       // Gentle float disabled smoothly while exploded
@@ -403,6 +462,15 @@ export function WatchScene() {
         explodedEuler.set(expRot[0], expRot[1], expRot[2]);
         explodedQuat.setFromEuler(explodedEuler);
         targetQuat.slerp(explodedQuat, currentExploded);
+      }
+
+      if (
+        Math.abs(smoothedTiltXRef.current) > 0.0001 ||
+        Math.abs(smoothedTiltYRef.current) > 0.0001
+      ) {
+        tiltEuler.set(smoothedTiltXRef.current, smoothedTiltYRef.current, 0);
+        tiltQuat.setFromEuler(tiltEuler);
+        targetQuat.premultiply(tiltQuat);
       }
 
       if (Math.abs(smoothedDragYawRef.current) > 0.0001) {
