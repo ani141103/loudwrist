@@ -10,6 +10,8 @@
   --bg-exploded: #ffe600;
   --bg-configurator: #ff9ad5;
   --bg-footer: #111111;
+  --blob-cobalt: #1652f0;
+  --blob-crimson: #e11d48;
 }
 
 @theme inline {
@@ -228,6 +230,22 @@ body {
   );
 }
 
+.lw-blob-cobalt {
+  background: radial-gradient(
+    closest-side at 50% 50%,
+    var(--blob-cobalt) 0%,
+    transparent 100%
+  );
+}
+
+.lw-blob-crimson {
+  background: radial-gradient(
+    closest-side at 50% 50%,
+    var(--blob-crimson) 0%,
+    transparent 100%
+  );
+}
+
 .lw-backdrop-grain {
   background-image: url("/grain-dark.png");
   background-repeat: repeat;
@@ -255,6 +273,38 @@ html[data-ready="true"] .lw-hero-sticker {
   animation: lw-hero-sticker-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.lw-hero-sticker-parallax {
+  transform: none;
+}
+
+.lw-hero-sticker-box {
+  pointer-events: none;
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lw-hero-sticker-parallax {
+    transform: translate3d(
+        calc(var(--hero-px, 0) * var(--sticker-shift, 8px)),
+        calc(var(--hero-py, 0) * var(--sticker-shift, 8px)),
+        0
+      )
+      rotate(calc(var(--hero-px, 0) * var(--sticker-rot, 3deg)));
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  #hero[data-backdrop-active="true"] .lw-hero-sticker-box {
+    pointer-events: auto;
+  }
+
+  #hero[data-backdrop-active="true"] .lw-hero-sticker-box:hover {
+    transform: scale(1.08) rotate(var(--sticker-hover-rot, 2deg));
+    box-shadow: 7px 7px 0 var(--ink);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lw-marquee-track,
   .lw-backdrop-drift-a,
@@ -264,10 +314,13 @@ html[data-ready="true"] .lw-hero-sticker {
   [data-backdrop-active="true"] .lw-backdrop-blob,
   [data-backdrop-active="true"] .lw-backdrop-spin,
   html[data-ready="true"] [data-headline-revealed="true"] .lw-headline-part,
-  html[data-ready="true"] .lw-hero-sticker {
+  html[data-ready="true"] .lw-hero-sticker,
+  .lw-hero-sticker-parallax,
+  .lw-hero-sticker-box {
     animation: none;
     animation-play-state: paused;
     opacity: 1;
     transform: none;
+    transition: none;
   }
 }

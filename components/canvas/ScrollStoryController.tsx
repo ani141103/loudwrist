@@ -99,6 +99,8 @@ export function ScrollStoryController() {
 
     const heroStageEl =
       heroEl?.querySelector<HTMLElement>("[data-hero-stage]") ?? null;
+    const heroStickersEl =
+      heroEl?.querySelector<HTMLElement>("[data-hero-stickers]") ?? null;
     const storyStageEls = storyEls.map(
       (el) => el?.querySelector<HTMLElement>("[data-story-stage]") ?? null,
     );
@@ -349,6 +351,49 @@ export function ScrollStoryController() {
       cacheExplodedOverlay();
     };
 
+    let stickerRafId = 0;
+    let pendingPxStr = "0";
+    let pendingPyStr = "0";
+    let lastWrittenPxStr = "0";
+    let lastWrittenPyStr = "0";
+
+    const flushHeroStickerVars = () => {
+      stickerRafId = 0;
+      if (!heroStickersEl) return;
+      if (lastWrittenPxStr !== pendingPxStr) {
+        heroStickersEl.style.setProperty("--hero-px", pendingPxStr);
+        lastWrittenPxStr = pendingPxStr;
+      }
+      if (lastWrittenPyStr !== pendingPyStr) {
+        heroStickersEl.style.setProperty("--hero-py", pendingPyStr);
+        lastWrittenPyStr = pendingPyStr;
+      }
+    };
+
+    const scheduleHeroStickerVars = (px: number, py: number) => {
+      const nextPx = Math.abs(px) < 0.001 ? "0" : px.toFixed(3);
+      const nextPy = Math.abs(py) < 0.001 ? "0" : py.toFixed(3);
+      if (
+        nextPx === pendingPxStr &&
+        nextPy === pendingPyStr &&
+        lastWrittenPxStr === nextPx &&
+        lastWrittenPyStr === nextPy
+      ) {
+        return;
+      }
+      pendingPxStr = nextPx;
+      pendingPyStr = nextPy;
+      if (!stickerRafId) {
+        stickerRafId = window.requestAnimationFrame(flushHeroStickerVars);
+      }
+    };
+
+    const resetHeroPointer = () => {
+      scrollStoryRef.current.heroPointer.x = 0;
+      scrollStoryRef.current.heroPointer.y = 0;
+      scheduleHeroStickerVars(0, 0);
+    };
+
     const syncFromScroll = () => {
       if (sectionTops.length !== SECTION_IDS.length) {
         measureAll();
@@ -444,13 +489,21 @@ export function ScrollStoryController() {
         lastActiveIndex = activeIndex;
       }
 
+      const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+
       scrollStoryRef.current.targetProgress = targetProgress;
       scrollStoryRef.current.targetExploded = targetExploded;
       scrollStoryRef.current.specsScrollWorldY = specsScrollWorldY;
       scrollStoryRef.current.activeIndex = activeIndex;
-      if (activeIndex !== heroIdx || targetProgress >= heroIdx + 0.48) {
-        scrollStoryRef.current.heroPointer.x = 0;
-        scrollStoryRef.current.heroPointer.y = 0;
+      if (
+        !scrollStoryRef.current.isDesktop ||
+        reducedMotion ||
+        activeIndex !== heroIdx ||
+        targetProgress >= heroIdx + 0.48
+      ) {
+        resetHeroPointer();
       }
 
       // Sticky overlay position in viewport CSS pixels without layout reads
@@ -463,10 +516,6 @@ export function ScrollStoryController() {
       } else {
         overlay.overlayTop = 0;
       }
-
-      const reducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
 
       for (let i = 0; i < copyEls.length; i++) {
         const copyEl = copyEls[i];
@@ -550,10 +599,6 @@ export function ScrollStoryController() {
     mediaQuery.addEventListener("change", syncFromScroll);
 
     const finePointerQuery = window.matchMedia("(pointer: fine)");
-    const resetHeroPointer = () => {
-      scrollStoryRef.current.heroPointer.x = 0;
-      scrollStoryRef.current.heroPointer.y = 0;
-    };
     const handleWindowPointerMove = (event: PointerEvent) => {
       if (
         event.pointerType !== "mouse" ||
@@ -567,16 +612,11 @@ export function ScrollStoryController() {
       }
       const vw = Math.max(viewportWidth, 1);
       const vh = Math.max(viewportHeight, 1);
-      scrollStoryRef.current.heroPointer.x = clamp(
-        (event.clientX / vw) * 2 - 1,
-        -1,
-        1,
-      );
-      scrollStoryRef.current.heroPointer.y = clamp(
-        (event.clientY / vh) * 2 - 1,
-        -1,
-        1,
-      );
+      const px = clamp((event.clientX / vw) * 2 - 1, -1, 1);
+      const py = clamp((event.clientY / vh) * 2 - 1, -1, 1);
+      scrollStoryRef.current.heroPointer.x = px;
+      scrollStoryRef.current.heroPointer.y = py;
+      scheduleHeroStickerVars(px, py);
     };
 
     window.addEventListener("pointermove", handleWindowPointerMove, {
@@ -596,6 +636,10 @@ export function ScrollStoryController() {
     return () => {
       disposed = true;
       window.cancelAnimationFrame(rafId);
+      if (stickerRafId) {
+        window.cancelAnimationFrame(stickerRafId);
+        stickerRafId = 0;
+      }
       window.removeEventListener("hashchange", handleRefresh);
       mediaQuery.removeEventListener("change", syncFromScroll);
       window.removeEventListener("pointermove", handleWindowPointerMove);
@@ -604,7 +648,12 @@ export function ScrollStoryController() {
         "mouseleave",
         resetHeroPointer,
       );
-      resetHeroPointer();
+      scrollStoryRef.current.heroPointer.x = 0;
+      scrollStoryRef.current.heroPointer.y = 0;
+      if (heroStickersEl) {
+        heroStickersEl.style.removeProperty("--hero-px");
+        heroStickersEl.style.removeProperty("--hero-py");
+      }
       ctx.revert();
       for (const copyEl of copyEls) {
         if (copyEl) {

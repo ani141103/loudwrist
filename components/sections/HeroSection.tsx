@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import {
   HERO_COLOR_PRESETS,
   HERO_FLOATING_STICKERS,
@@ -78,7 +78,9 @@ export function HeroSection() {
       >
         {/* Floating config-driven stickers positioned around (never over) the watch */}
         <div
+          data-hero-stickers
           aria-hidden="true"
+          style={{ "--hero-px": "0", "--hero-py": "0" } as CSSProperties}
           className="pointer-events-none absolute inset-0"
         >
           {HERO_FLOATING_STICKERS.map((sticker) => (
@@ -86,13 +88,32 @@ export function HeroSection() {
               key={sticker.id}
               data-floating-sticker={sticker.id}
               style={{ animationDelay: `${sticker.delayMs}ms` }}
-              className={`lw-hero-sticker absolute border-[3px] border-ink px-2.5 py-1 font-display text-xs font-black tracking-wider text-ink uppercase shadow-[3px_3px_0_var(--ink)] sm:text-sm ${
+              className={`lw-hero-sticker pointer-events-none absolute ${
                 sticker.desktopOnly
-                  ? "hidden xl:inline-block"
+                  ? "hidden lg:inline-block"
                   : "hidden [@media(min-width:380px)_and_(min-height:700px)]:inline-block"
-              } ${sticker.bgClass} ${sticker.positionClass} ${sticker.tiltClass}`}
+              } ${sticker.positionClass}`}
             >
-              {sticker.text}
+              <div
+                className="lw-hero-sticker-parallax"
+                style={
+                  {
+                    "--sticker-shift": `${sticker.shiftPx}px`,
+                    "--sticker-rot": `${sticker.rotDeg}deg`,
+                  } as CSSProperties
+                }
+              >
+                <div
+                  style={
+                    {
+                      "--sticker-hover-rot": `${sticker.hoverRotDeg}deg`,
+                    } as CSSProperties
+                  }
+                  className={`lw-hero-sticker-box select-none border-[3px] border-ink px-2.5 py-1 font-display text-xs font-black tracking-wider text-ink uppercase shadow-[3px_3px_0_var(--ink)] lg:px-3 lg:py-1.5 lg:text-[17px] lg:shadow-[4px_4px_0_var(--ink)] xl:border-4 xl:px-4 xl:py-1.5 xl:text-[20px] xl:shadow-[5px_5px_0_var(--ink)] ${sticker.bgClass} ${sticker.tiltClass}`}
+                >
+                  {sticker.text}
+                </div>
+              </div>
             </div>
           ))}
         </div>

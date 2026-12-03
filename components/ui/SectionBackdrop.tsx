@@ -10,6 +10,8 @@ const BLOB_CLASS_MAP: Record<BlobToken, string> = {
   "story-3": "lw-blob-story-3",
   exploded: "lw-blob-exploded",
   configurator: "lw-blob-configurator",
+  cobalt: "lw-blob-cobalt",
+  crimson: "lw-blob-crimson",
 };
 
 interface SectionBackdropProps {
@@ -55,7 +57,7 @@ export function SectionBackdrop({
         {cfg.blobs.map((blob, index) => (
           <div
             key={`${sectionId}-blob-${index}`}
-            className={`lw-backdrop-blob lw-backdrop-drift-${blob.drift} ${BLOB_CLASS_MAP[blob.token]} absolute aspect-square rounded-full ${blob.className}`}
+            className={`lw-backdrop-blob lw-backdrop-drift-${blob.drift} ${BLOB_CLASS_MAP[blob.token]} ${blob.opacityClass ?? ""} absolute aspect-square rounded-full ${blob.className}`}
           />
         ))}
       </div>

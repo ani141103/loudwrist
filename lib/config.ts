@@ -559,11 +559,14 @@ export type BlobToken =
   | "paper"
   | "story-3"
   | "exploded"
-  | "configurator";
+  | "configurator"
+  | "cobalt"
+  | "crimson";
 
 export interface BackdropBlobConfig {
   token: BlobToken;
   drift: "a" | "b" | "c";
+  opacityClass?: string;
   className: string;
 }
 
@@ -647,22 +650,18 @@ export const SECTION_BACKDROPS: Record<SectionId, SectionBackdropConfig> = {
     baseClass: "bg-story-2",
     blobs: [
       {
-        token: "exploded",
+        token: "hero",
         drift: "b",
+        opacityClass: "opacity-[0.5]",
         className:
-          "-top-[10%] -right-[16%] w-[96vw] max-w-[680px] lg:top-[8%] lg:right-[8%] lg:w-[48vw]",
+          "-top-[6%] left-1/2 -translate-x-1/2 w-[90vw] max-w-[600px] lg:top-[8%] lg:left-auto lg:right-[6%] lg:translate-x-0 lg:w-[44vw]",
       },
       {
-        token: "story-3",
+        token: "exploded",
         drift: "a",
+        opacityClass: "opacity-[0.82]",
         className:
-          "top-[18%] -left-[12%] w-[88vw] max-w-[600px] lg:bottom-[8%] lg:top-auto lg:left-[18%] lg:w-[42vw]",
-      },
-      {
-        token: "configurator",
-        drift: "c",
-        className:
-          "-bottom-[12%] right-[10%] w-[80vw] max-w-[540px] lg:top-[22%] lg:right-[24%] lg:w-[38vw]",
+          "top-[14%] -right-[14%] w-[82vw] max-w-[540px] lg:bottom-[4%] lg:top-auto lg:right-[24%] lg:w-[38vw]",
       },
     ],
     badge: {
@@ -676,22 +675,18 @@ export const SECTION_BACKDROPS: Record<SectionId, SectionBackdropConfig> = {
     baseClass: "bg-story-3",
     blobs: [
       {
-        token: "story-1",
-        drift: "a",
+        token: "cobalt",
+        drift: "b",
+        opacityClass: "opacity-[0.48]",
         className:
-          "-top-[10%] -left-[14%] w-[94vw] max-w-[660px] lg:top-[8%] lg:left-[8%] lg:w-[46vw]",
+          "-bottom-[14%] -right-[16%] w-[86vw] max-w-[580px] lg:-top-[14%] lg:-right-[12%] lg:bottom-auto lg:w-[40vw]",
       },
       {
         token: "paper",
-        drift: "c",
+        drift: "a",
+        opacityClass: "opacity-[0.88]",
         className:
-          "top-[16%] -right-[14%] w-[86vw] max-w-[580px] lg:bottom-[10%] lg:top-auto lg:right-[20%] lg:w-[40vw]",
-      },
-      {
-        token: "configurator",
-        drift: "b",
-        className:
-          "-bottom-[10%] left-[8%] w-[82vw] max-w-[540px] lg:top-[26%] lg:left-[26%] lg:w-[36vw]",
+          "-top-[6%] left-1/2 -translate-x-1/2 w-[88vw] max-w-[600px] lg:top-[10%] lg:left-[2%] lg:translate-x-0 lg:w-[46vw]",
       },
     ],
     badge: {
@@ -706,22 +701,25 @@ export const SECTION_BACKDROPS: Record<SectionId, SectionBackdropConfig> = {
     baseClass: "bg-configurator",
     blobs: [
       {
-        token: "exploded",
-        drift: "a",
-        className:
-          "-top-[10%] -right-[14%] w-[90vw] max-w-[640px] lg:top-[8%] lg:right-[2%] lg:w-[44vw]",
-      },
-      {
-        token: "story-1",
-        drift: "b",
-        className:
-          "top-[14%] left-[4%] w-[82vw] max-w-[560px] lg:bottom-[6%] lg:top-auto lg:right-[10%] lg:left-auto lg:w-[40vw]",
-      },
-      {
-        token: "story-3",
+        token: "crimson",
         drift: "c",
+        opacityClass: "opacity-[0.34]",
         className:
-          "-bottom-[8%] -right-[10%] w-[78vw] max-w-[520px] lg:top-[30%] lg:right-[20%] lg:w-[34vw]",
+          "-bottom-[16%] -left-[16%] w-[82vw] max-w-[540px] lg:-bottom-[16%] lg:-left-[12%] lg:w-[38vw]",
+      },
+      {
+        token: "hero",
+        drift: "a",
+        opacityClass: "opacity-[0.56]",
+        className:
+          "-top-[8%] left-1/2 -translate-x-1/2 w-[88vw] max-w-[600px] lg:top-[12%] lg:left-auto lg:right-[4%] lg:translate-x-0 lg:w-[44vw]",
+      },
+      {
+        token: "paper",
+        drift: "b",
+        opacityClass: "opacity-[0.85]",
+        className:
+          "top-[4%] right-[10%] w-[52vw] max-w-[340px] lg:bottom-[14%] lg:top-auto lg:right-[16%] lg:w-[26vw]",
       },
     ],
     badge: {
@@ -762,22 +760,25 @@ export const SECTION_BACKDROPS: Record<SectionId, SectionBackdropConfig> = {
     stageBounded: "configurator-stage",
     blobs: [
       {
-        token: "exploded",
-        drift: "a",
-        className:
-          "-top-[14%] -left-[12%] w-[84vw] max-w-[560px] lg:top-[4%] lg:left-[4%] lg:w-[42vw]",
-      },
-      {
-        token: "story-3",
-        drift: "b",
-        className:
-          "top-[8%] -right-[12%] w-[78vw] max-w-[520px] lg:bottom-[4%] lg:top-auto lg:left-[20%] lg:right-auto lg:w-[40vw]",
-      },
-      {
-        token: "story-1",
+        token: "crimson",
         drift: "c",
+        opacityClass: "opacity-[0.34]",
         className:
-          "-bottom-[10%] left-[12%] w-[72vw] max-w-[480px] lg:top-[22%] lg:left-[28%] lg:w-[34vw]",
+          "-top-[16%] -left-[14%] w-[78vw] max-w-[520px] lg:-top-[16%] lg:-left-[10%] lg:w-[36vw]",
+      },
+      {
+        token: "hero",
+        drift: "a",
+        opacityClass: "opacity-[0.56]",
+        className:
+          "top-[6%] left-1/2 -translate-x-1/2 w-[86vw] max-w-[560px] lg:top-[14%] lg:left-[12%] lg:translate-x-0 lg:w-[42vw]",
+      },
+      {
+        token: "paper",
+        drift: "b",
+        opacityClass: "opacity-[0.85]",
+        className:
+          "bottom-[6%] right-[8%] w-[48vw] max-w-[320px] lg:bottom-[16%] lg:left-[38%] lg:right-auto lg:w-[24vw]",
       },
     ],
     badge: {
@@ -792,22 +793,18 @@ export const SECTION_BACKDROPS: Record<SectionId, SectionBackdropConfig> = {
     baseClass: "bg-story-3",
     blobs: [
       {
-        token: "story-1",
-        drift: "a",
-        className:
-          "-top-[10%] -left-[12%] w-[88vw] max-w-[600px] lg:top-[6%] lg:left-[2%] lg:w-[42vw]",
-      },
-      {
-        token: "exploded",
+        token: "cobalt",
         drift: "b",
+        opacityClass: "opacity-[0.38]",
         className:
-          "top-[14%] -right-[14%] w-[80vw] max-w-[540px] lg:bottom-[8%] lg:top-auto lg:left-[8%] lg:right-auto lg:w-[38vw]",
+          "-bottom-[16%] -right-[16%] w-[84vw] max-w-[560px] lg:-bottom-[18%] lg:-right-[10%] lg:w-[38vw]",
       },
       {
         token: "paper",
-        drift: "c",
+        drift: "a",
+        opacityClass: "opacity-[0.88]",
         className:
-          "bottom-[6%] left-[10%] w-[74vw] max-w-[500px] lg:top-[26%] lg:left-[18%] lg:w-[32vw]",
+          "-top-[10%] left-1/2 -translate-x-1/2 w-[86vw] max-w-[560px] lg:top-[14%] lg:-left-[4%] lg:translate-x-0 lg:w-[42vw]",
       },
     ],
     badge: {
@@ -904,29 +901,40 @@ export const HERO_FLOATING_STICKERS = [
     id: "finishes",
     text: `${CASE_FINISHES.length} FINISHES`,
     bgClass: "bg-story-1",
-    positionClass: "top-4 left-3 lg:top-[15%] lg:left-[38%]",
+    positionClass:
+      "top-4 left-3 lg:top-[8%] lg:left-[34%] xl:top-[13%] xl:left-[37%]",
     tiltClass: "-rotate-3",
     delayMs: 140,
     desktopOnly: false,
+    shiftPx: 6,
+    rotDeg: 2.5,
+    hoverRotDeg: 2.5,
   },
   {
     id: "straps",
     text: `${STRAP_COLORS.length} STRAPS`,
     bgClass: "bg-paper",
     positionClass:
-      "top-[148px] left-3 lg:hidden xl:inline-block xl:top-[30%] xl:left-auto xl:right-[3%]",
+      "top-[148px] left-3 lg:top-auto lg:bottom-[9%] lg:left-[16%] xl:bottom-auto xl:top-[28%] xl:left-auto xl:right-[3%]",
     tiltClass: "rotate-3",
     delayMs: 260,
     desktopOnly: false,
+    shiftPx: 10,
+    rotDeg: -4.2,
+    hoverRotDeg: -2.8,
   },
   {
     id: "faces",
     text: `${WATCH_FACES.length} FACES`,
     bgClass: "bg-exploded",
-    positionClass: "xl:bottom-[15%] xl:right-[4%]",
+    positionClass:
+      "lg:bottom-[8%] lg:right-[6%] xl:bottom-[14%] xl:right-[4%]",
     tiltClass: "-rotate-2",
     delayMs: 380,
     desktopOnly: true,
+    shiftPx: 14,
+    rotDeg: 5.8,
+    hoverRotDeg: 2.6,
   },
 ] as const;
 
