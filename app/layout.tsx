@@ -16,7 +16,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://YOUR-SITE.vercel.app"),
+  metadataBase: new URL("https://loudwrist.vercel.app"),
   title: "LOUDWRIST LW-01: fictional streetwear smartwatch concept",
   description:
     "An interactive 3D smartwatch configurator built with Next.js and React Three Fiber. LOUDWRIST is a fictional brand.",
