@@ -16,14 +16,19 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "LOUDWRIST — LW-01",
-  description: "LW-01 streetwear smartwatch.",
+  metadataBase: new URL("https://YOUR-SITE.vercel.app"),
+  title: "LOUDWRIST LW-01: fictional streetwear smartwatch concept",
+  description:
+    "An interactive 3D smartwatch configurator built with Next.js and React Three Fiber. LOUDWRIST is a fictional brand.",
+  openGraph: { type: "website", siteName: "LOUDWRIST" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: "#ff4d00",
 };
 
 export default function RootLayout({
